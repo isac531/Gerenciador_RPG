@@ -4,6 +4,7 @@
 
 #include "IAcessoRepositorio.h"
 #include "ICampanhaRepositorio.h"
+#include "IRolagemRepositorio.h"
 #include "IPersonagemRepositorio.h"
 #include "IUsuarioRepositorio.h"
 #include "TipoArmazenamento.h"
@@ -14,6 +15,7 @@ struct Repositorios {
     std::unique_ptr<IPersonagemRepositorio> personagens;
     std::unique_ptr<IAcessoRepositorio> acessos;
     std::unique_ptr<ICampanhaRepositorio> campanhas;
+    std::unique_ptr<IRolagemRepositorio> rolagens;
 };
 
 // Abstract Factory (padrao de criacao), no papel de AbstractFactory.
@@ -22,7 +24,7 @@ struct Repositorios {
 // de repositorios e O QUE eles fazem (as interfaces I...Repositorio), mas nao
 // sabe COMO nem ONDE os dados sao guardados. Cada metodo criar...() declara a
 // criacao de um produto da familia (usuarios, personagens, acessos,
-// campanhas); a subclasse (em src/infra) cria a familia completa de um
+// campanhas, rolagens); a subclasse (em src/infra) cria a familia completa de um
 // mesmo mecanismo,
 // sem misturar repositorios de mecanismos diferentes.
 //
@@ -42,6 +44,7 @@ public:
     virtual std::unique_ptr<IPersonagemRepositorio> criarRepositorioPersonagens() const = 0;
     virtual std::unique_ptr<IAcessoRepositorio> criarRepositorioAcessos() const = 0;
     virtual std::unique_ptr<ICampanhaRepositorio> criarRepositorioCampanhas() const = 0;
+    virtual std::unique_ptr<IRolagemRepositorio> criarRepositorioRolagens() const = 0;
 
     // Mecanismo de armazenamento que esta fabrica produz.
     virtual TipoArmazenamento tipo() const = 0;
@@ -54,6 +57,7 @@ public:
         repositorios.personagens = criarRepositorioPersonagens();
         repositorios.acessos = criarRepositorioAcessos();
         repositorios.campanhas = criarRepositorioCampanhas();
+        repositorios.rolagens = criarRepositorioRolagens();
         return repositorios;
     }
 };

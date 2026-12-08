@@ -2,6 +2,7 @@
 
 #include "RepositorioAcessoMemoria.h"
 #include "RepositorioCampanhaMemoria.h"
+#include "RepositorioRolagemMemoria.h"
 #include "RepositorioMemoria.h"
 #include "RepositorioPersonagemMemoria.h"
 
@@ -19,6 +20,10 @@ std::unique_ptr<IAcessoRepositorio> FabricaMemoria::criarRepositorioAcessos() co
 
 std::unique_ptr<ICampanhaRepositorio> FabricaMemoria::criarRepositorioCampanhas() const {
     return std::make_unique<RepositorioCampanhaMemoria>();
+}
+
+std::unique_ptr<IRolagemRepositorio> FabricaMemoria::criarRepositorioRolagens() const {
+    return std::make_unique<RepositorioRolagemMemoria>();
 }
 
 TipoArmazenamento FabricaMemoria::tipo() const {
