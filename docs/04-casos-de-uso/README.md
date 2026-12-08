@@ -1,7 +1,7 @@
 # Casos de uso
 
 > Seção 6 do modelo. Os **requisitos** (RF) e seus **cenários de aceitação** estão em `openspec/specs/`.
-> Aqui ficam o diagrama do gerenciamento de usuários, o diagrama completo do sistema e a descrição detalhada dos três casos de uso mais relevantes: UC01 (usuários) e UC07 e UC12 (personagem, a entidade da Sprint 3).
+> Aqui ficam o diagrama do gerenciamento de usuários, o diagrama completo do sistema e a descrição detalhada dos casos de uso mais relevantes: UC01 (usuários), UC07 e UC12 (personagem, a entidade da Sprint 3) e UC05, UC09, UC19 e UC21 (campanha, a entidade da Sprint 6).
 
 ## 6.1 Diagrama de casos de uso: gerenciamento de usuários (S1.1)
 
@@ -15,9 +15,11 @@ Dois tipos de usuário, **Mestre** e **Jogador**, especializam o ator **Usuário
 
 ## 6.2 Diagrama de casos de uso completo
 
-Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 a RF15). Os casos de uso de campanhas ainda não têm requisitos detalhados (ver visão §2.3 e o [cronograma](../00-entregas.md)). Fonte: [`img/casos-de-uso-completo.svg`](img/casos-de-uso-completo.svg). Versão original da Sprint 1: [`../diagramas/CasosDeUso-geral.pdf`](../diagramas/CasosDeUso-geral.pdf).
+Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 a RF21). Os casos de uso de campanhas ainda sem requisito (UC06, UC08 e UC11) seguem na visão §2.3 e no [cronograma](../00-entregas.md). Fonte: [`img/casos-de-uso-completo.svg`](img/casos-de-uso-completo.svg). Versão original da Sprint 1: [`../diagramas/CasosDeUso-geral.pdf`](../diagramas/CasosDeUso-geral.pdf).
 
 ![Diagrama de casos de uso completo](img/casos-de-uso-completo.png)
+
+> Na Sprint 6 entrou a **Campanha** (RF16 a RF21). O antigo "UC05 Gerenciar campanha" foi dividido, como o UC07 na Sprint 3, em UC05 Criar campanha, UC18 Listar campanhas, UC19 Editar campanha e UC20 Excluir campanha; entrou também o UC21 Sair da campanha. O UC09 Entrar em campanha ganhou requisito (RF20) e inclui o UC10 Associar personagem, porque a entrada só acontece com um personagem do jogador. Descrições em [UC05](UC05-criar-campanha.md), [UC09](UC09-entrar-em-campanha.md), [UC19](UC19-editar-campanha.md) e [UC21](UC21-sair-da-campanha.md). A fonte PlantUML do diagrama de campanhas está em [`casos-de-uso.puml`](casos-de-uso.puml) (segundo diagrama do arquivo).
 
 > Na Sprint 5 entrou o UC17 Desfazer edição da ficha (RF15), que estende o UC12 Editar ficha: volta o personagem à ficha anterior à última edição (padrão Memento). Descrição em [UC17](UC17-desfazer-edicao-ficha.md).
 
@@ -33,12 +35,12 @@ Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 
 | UC02 Fazer login | Usuário (Mestre, Jogador) | RF07, RF13, NF-SEG-02 | — |
 | UC03 Listar usuários | Usuário | RF04, RF05, NF-SEG-01, NF-DES-01 | — |
 | UC04 Excluir conta | Usuário | RF06, NF-CON-01, NF-CON-03 | — |
-| UC05 Gerenciar campanha | Mestre | visão §2.3 (próximas entregas) | — |
+| UC05 Criar campanha | Mestre | RF16, RF05, NF-USA-01, NF-CON-01 | [UC05](UC05-criar-campanha.md) |
 | UC06 Usar escudo do mestre | Mestre | visão §2.3 | — |
 | UC07 Criar personagem | Usuário | RF08, RF05, NF-USA-01, NF-CON-01 | [UC07](UC07-criar-personagem.md) |
 | UC08 Fazer rolagem | Usuário | visão §2.3 | — |
-| UC09 Entrar em campanha | Jogador | visão §2.3 | — |
-| UC10 Associar personagem | Jogador | visão §2.3 | — |
+| UC09 Entrar em campanha (inclui UC10) | Jogador | RF20, RF05, NF-USA-01, NF-CON-01 | [UC09](UC09-entrar-em-campanha.md) |
+| UC10 Associar personagem (incluído pelo UC09) | Jogador | RF20 | [UC09](UC09-entrar-em-campanha.md) |
 | UC11 Gerenciar NPCs | Mestre | visão §2.3 | — |
 | UC12 Editar ficha do personagem | Usuário | RF10, RF05, NF-USA-01, NF-CON-01 | [UC12](UC12-editar-ficha.md) |
 | UC13 Listar personagens | Usuário | RF09 | — |
@@ -46,5 +48,9 @@ Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 
 | UC15 Consultar quantidade de entidades | Usuário | RF12 | — |
 | UC16 Gerar relatório de acessos | Usuário | RF14, RF13, RF05 | [UC16](UC16-gerar-relatorio-acessos.md) |
 | UC17 Desfazer edição da ficha (estende UC12) | Usuário | RF15, RF10, RF05, NF-CON-01 | [UC17](UC17-desfazer-edicao-ficha.md) |
+| UC18 Listar campanhas | Usuário | RF17 | — |
+| UC19 Editar campanha | Mestre | RF18, RF05, NF-USA-01, NF-CON-01 | [UC19](UC19-editar-campanha.md) |
+| UC20 Excluir campanha | Mestre | RF19, NF-CON-01 | — |
+| UC21 Sair da campanha | Jogador, Mestre | RF21, RF05, NF-CON-01 | [UC21](UC21-sair-da-campanha.md) |
 
 **Regra:** depois da primeira entrega, IDs de casos de uso **não** são renumerados nem reaproveitados.
