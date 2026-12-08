@@ -22,3 +22,34 @@ Usuario --> UC02
 Usuario --> UC03
 Usuario --> UC04
 @enduml
+
+@startuml casos-de-uso-campanhas
+!pragma layout smetana
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Usuário" as Usuario
+actor Mestre
+actor Jogador
+Usuario <|-- Mestre
+Usuario <|-- Jogador
+
+rectangle "Gerenciador de RPG: campanhas (Sprint 6)" {
+  usecase "UC05 Criar campanha" as UC05
+  usecase "UC18 Listar campanhas" as UC18
+  usecase "UC19 Editar campanha" as UC19
+  usecase "UC20 Excluir campanha" as UC20
+  usecase "UC09 Entrar em campanha" as UC09
+  usecase "UC10 Associar personagem" as UC10
+  usecase "UC21 Sair da campanha" as UC21
+}
+
+Mestre --> UC05
+Usuario --> UC18
+Mestre --> UC19
+Mestre --> UC20
+Jogador --> UC09
+Jogador --> UC21
+Mestre --> UC21
+UC09 ..> UC10 : <<include>>
+@enduml
