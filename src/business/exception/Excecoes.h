@@ -186,3 +186,49 @@ public:
     JogadorJaParticipaException()
         : ParticipacaoInvalidaException("Este jogador ja participa da campanha.") {}
 };
+
+// ---------- Excecao de participacao ausente (SemParticipacaoAtivaException) ----------
+// O usuario nao e o mestre da campanha e nao tem participacao ativa nela.
+class SemParticipacaoAtivaException : public PermissaoNegadaException {
+public:
+    SemParticipacaoAtivaException()
+        : PermissaoNegadaException(
+              "Apenas o mestre da campanha ou um jogador com participacao ativa pode usar as rolagens dela.") {}
+};
+
+// ---------- Excecoes dos dados da rolagem (RolagemInvalidaException) ----------
+class RolagemInvalidaException : public std::runtime_error {
+public:
+    explicit RolagemInvalidaException(const std::string& mensagem)
+        : std::runtime_error(mensagem) {}
+};
+
+class ExpressaoRolagemInvalidaException : public RolagemInvalidaException {
+public:
+    ExpressaoRolagemInvalidaException()
+        : RolagemInvalidaException("Expressao invalida. Use NdX+M, por exemplo 2d6+3.") {}
+};
+
+class QuantidadeDadosInvalidaException : public RolagemInvalidaException {
+public:
+    QuantidadeDadosInvalidaException()
+        : RolagemInvalidaException("A quantidade de dados deve estar entre 1 e 20.") {}
+};
+
+class TipoDadoInvalidoException : public RolagemInvalidaException {
+public:
+    TipoDadoInvalidoException()
+        : RolagemInvalidaException("O dado deve ser D4, D6, D8, D10, D12, D20 ou D100.") {}
+};
+
+class ModificadorRolagemInvalidoException : public RolagemInvalidaException {
+public:
+    ModificadorRolagemInvalidoException()
+        : RolagemInvalidaException("O modificador deve estar entre -100 e +100.") {}
+};
+
+class MotivoRolagemInvalidoException : public RolagemInvalidaException {
+public:
+    MotivoRolagemInvalidoException()
+        : RolagemInvalidaException("O motivo da rolagem deve ter no maximo 100 caracteres.") {}
+};
