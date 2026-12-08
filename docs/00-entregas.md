@@ -126,3 +126,12 @@ Cada data é uma **release**: PR de `develop` → `main` com a tag indicada (ver
 - [x] Testes: `test/testes_campanha.cpp` (64 testes novos; 164 no total, todos passando)
 - [x] Documentação: casos de uso UC05, UC09, UC19 e UC21 (e UC10, UC18 e UC20 no índice), telas TL06 a TL08, análise §7.4, [ADR-0010](07-arquitetura/adr/0010-campanha-participacoes-e-permissoes.md), diagramas e rastreabilidade em `08-projeto.md`
 
+### Rolagem e participação (acréscimo da equipe)
+
+> Seção acrescentada pela equipe. O texto do professor acima não foi alterado.
+
+- [x] Change `rolagem-e-participacao` (RF22 a RF25; ajustes em RF05, RF06, RF11, RF12, RF19, RF20 e RF21) arquivada em `openspec/changes/archive/2026-12-08-rolagem-e-participacao/`; `openspec/specs/rolagens/` criada
+- [x] Código: `Rolagem`, `DadosRolagem`, `ExpressaoRolagem` (`NdX+M`) e `TipoDado`; `Participacao` promovida a classe; `ISorteador` e `SorteadorPadrao`; `IRolagemRepositorio` (memória e arquivo binário `rolagens.dat`, criados pela Abstract Factory); `ControleRolagem` com acesso por participação ativa; 3 comandos (Command) executados pela `FacadeSingletonController`; submenu "Rolagens" no menu de campanhas
+- [x] Testes: `test/testes_rolagem.cpp` (59 testes novos; 223 no total, todos passando), com sorteio controlado
+- [x] Documentação: casos de uso UC08 (detalhado), UC22 e UC23, telas TL09 e TL10, análise §7.5, [ADR-0011](07-arquitetura/adr/0011-rolagem-participacao-e-sorteio.md), diagramas e rastreabilidade em `08-projeto.md`
+

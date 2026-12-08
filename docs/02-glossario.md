@@ -26,7 +26,7 @@
 | **Personagem** | Figura fictícia controlada por um Jogador dentro de uma campanha, descrita por uma ficha. | PJ, boneco, char | Thorin, anão guerreiro nível 3 |
 | **Pontos de vida (PV)** | Quantidade de dano que um personagem aguenta; ao chegar a 0, ele fica inconsciente. | vida, HP, saúde | 27 PV |
 | **Relatório de acessos** | Documento em HTML ou PDF com as estatísticas de acesso dos usuários: tentativas, taxa de sucesso, usuário mais ativo e acessos por usuário (RF14). | log, extrato | `relatorio-acessos.pdf` |
-| **Rolagem** | Lançamento de um ou mais dados de um mesmo tipo somado a um modificador, escrito *NdX+M*. O sistema registra o resultado, o autor e a data e hora. | jogada, roll | 2D6+3 = 11 |
+| **Rolagem** | Lançamento de um ou mais dados de um mesmo tipo somado a um modificador, escrito *NdX+M*. O sistema registra o resultado, o autor e a data e hora. No sistema, aceita de 1 a 20 dados e modificador de −100 a +100, e o histórico é visível ao grupo da campanha (o Mestre e quem tem participação ativa). | jogada, roll | 2D6+3 = 11 |
 | **Senha** | Segredo usado com o login para autenticar o usuário. Segue a política padrão do AWS IAM (RF03) e nunca é exibida. | password, código | — |
 | **Teste** | Rolagem de D20 somada a um modificador (e ao bônus de proficiência, quando cabe) e comparada com uma classe de dificuldade. | check, verificação | Teste de Destreza: D20+2 contra CD 12 |
 | **Usuário** | Pessoa cadastrada no sistema, com ID (gerado pelo sistema), login, senha e um papel. | conta, pessoa, membro | ID 1, login `isac`, papel Mestre |

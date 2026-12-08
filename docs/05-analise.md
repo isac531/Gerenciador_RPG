@@ -191,3 +191,52 @@ classDiagram
 | UC04 Excluir conta e UC14 Excluir personagem (efeito em campanhas) | ControleUsuarios, ControlePersonagem e ControleCampanha, coordenados por comando | TelaUsuarios, TelaPersonagens |
 
 > Na interface de console, as três telas de campanha são realizadas por `MenuCampanhas`. A participação fica dentro da campanha (agregado), decisão em [ADR-0010](07-arquitetura/adr/0010-campanha-participacoes-e-permissoes.md).
+
+## 7.5 Rolagens e participação (Sprint 6)
+
+A **Rolagem** registra os dados lançados em uma campanha. Quem rola é o Mestre da campanha ou um Jogador com **Participação** ativa nela; o personagem da rolagem é o da participação. O `ControleRolagem` consulta a campanha (participações), os usuários e o sorteio, e o histórico fica no armazenamento de rolagens, separado das campanhas.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class TelaRolagens { <<boundary>> }
+    class FachadaControladores { <<control>> }
+    class ControleRolagem { <<control>> }
+    class ControleCampanha { <<control>> }
+    class Sorteador { <<control>> }
+
+    class Usuario { <<entity>> }
+    class Personagem { <<entity>> }
+    class Campanha { <<entity>> }
+    class Participacao { <<entity>> }
+    class Rolagem { <<entity>> }
+    class TipoDado { <<enumeration>> }
+    class Armazenamento { <<entity>> }
+
+    TelaRolagens ..> FachadaControladores : rolar, listar, consultar
+    FachadaControladores --> ControleRolagem
+    FachadaControladores --> ControleCampanha : excluir campanha ou usuário
+    ControleRolagem ..> Sorteador : sorteia
+    ControleRolagem ..> Campanha : confere a participação ativa
+    ControleRolagem ..> Rolagem
+    ControleRolagem ..> Armazenamento
+
+    Campanha "1" *-- "*" Participacao
+    Personagem "1" --> "*" Participacao
+    Campanha "1" --> "*" Rolagem : histórico
+    Usuario "1" --> "*" Rolagem : autor
+    Personagem "0..1" --> "*" Rolagem : rolou com
+    Rolagem --> TipoDado
+    Armazenamento "1" o-- "*" Rolagem : guarda
+```
+
+| Caso de uso | Controle | Fronteiras |
+|---|---|---|
+| UC08 Fazer rolagem | ControleRolagem (via FachadaControladores) | TelaCampanhas, TelaRolagens |
+| UC22 Listar rolagens da campanha | ControleRolagem | TelaRolagens |
+| UC23 Consultar rolagem | ControleRolagem | TelaRolagens |
+| UC09 Entrar em campanha e UC21 Sair da campanha (criam e encerram a participação que dá acesso) | ControleCampanha | TelaCampanhas |
+
+> No console, as telas de rolagem são realizadas por `MenuRolagens`, aberto pelo `MenuCampanhas`. O mestre rola sem personagem. Decisões em [ADR-0011](07-arquitetura/adr/0011-rolagem-participacao-e-sorteio.md).
+
