@@ -1,7 +1,7 @@
 # personagens Specification
 
 ## Purpose
-CRUD de personagens (entidade da Sprint 3): cada personagem pertence a um usuário e tem uma ficha com nome, nível, pontos de vida e os seis atributos do SRD 5.1. Inclui a consulta da quantidade de entidades cadastradas, atendida pela fachada única do sistema, e o desfazer da última edição da ficha (Sprint 5).
+CRUD de personagens (entidade da Sprint 3): cada personagem pertence a um usuário e tem uma ficha com nome, nível, pontos de vida e os seis atributos do SRD 5.1. Inclui a consulta da quantidade de entidades cadastradas (usuários, personagens e campanhas), atendida pela fachada única do sistema, e o desfazer da última edição da ficha (Sprint 5).
 
 ## Requirements
 
@@ -75,7 +75,7 @@ O sistema DEVE permitir substituir a ficha de um personagem existente, aplicando
 - **THEN** o sistema exibe "Personagem nao encontrado." e não pede a ficha
 
 ### Requirement: RF11 — Excluir personagem
-O sistema DEVE permitir excluir um personagem pelo ID, informando quando o ID não existe.
+O sistema DEVE permitir excluir um personagem pelo ID, tirando também a participação dele das campanhas, e informar quando o ID não existe.
 
 **Prioridade:** Importante
 **Casos de uso:** UC14
@@ -85,26 +85,31 @@ O sistema DEVE permitir excluir um personagem pelo ID, informando quando o ID n�
 - **WHEN** o usuário pede a exclusão do personagem 2
 - **THEN** o sistema exibe "Personagem excluido com sucesso." e o personagem some da listagem
 
+#### Scenario: Personagem em campanha
+- **GIVEN** o personagem 2 participa da campanha 1
+- **WHEN** o usuário pede a exclusão do personagem 2
+- **THEN** a campanha 1 deixa de listar a participação do personagem 2 e a vaga fica livre
+
 #### Scenario: ID inexistente
 - **GIVEN** não existe personagem de ID 9
 - **WHEN** o usuário pede a exclusão do personagem 9
 - **THEN** o sistema exibe "Personagem nao encontrado." e nada é alterado
 
 ### Requirement: RF12 — Consultar quantidade de entidades cadastradas
-O sistema DEVE informar a quantidade total de entidades cadastradas (usuários mais personagens) e a quantidade de cada tipo.
+O sistema DEVE informar a quantidade total de entidades cadastradas (usuários, personagens e campanhas) e a quantidade de cada tipo.
 
 **Prioridade:** Importante
 **Casos de uso:** UC15
 
-#### Scenario: Sistema com usuários e personagens
-- **GIVEN** existem 2 usuários e 1 personagem
+#### Scenario: Sistema com usuários, personagens e campanhas
+- **GIVEN** existem 2 usuários, 1 personagem e 1 campanha
 - **WHEN** o usuário escolhe "Quantidade de entidades cadastradas"
-- **THEN** o sistema exibe "Entidades cadastradas: 3 (usuarios: 2, personagens: 1)"
+- **THEN** o sistema exibe "Entidades cadastradas: 4 (usuarios: 2, personagens: 1, campanhas: 1)"
 
 #### Scenario: Sistema vazio
-- **GIVEN** não há usuários nem personagens
+- **GIVEN** não há usuários, personagens nem campanhas
 - **WHEN** o usuário escolhe "Quantidade de entidades cadastradas"
-- **THEN** o sistema exibe "Entidades cadastradas: 0 (usuarios: 0, personagens: 0)"
+- **THEN** o sistema exibe "Entidades cadastradas: 0 (usuarios: 0, personagens: 0, campanhas: 0)"
 
 ### Requirement: RF15 — Desfazer a última edição da ficha
 O sistema DEVE permitir desfazer a última edição de ficha (RF10) feita na execução atual, voltando o personagem editado à ficha que ele tinha antes, com o mesmo ID e o mesmo dono, e gravando o resultado no armazenamento escolhido (RF05). Só a última edição DEVE poder ser desfeita: depois de desfeita, ou se não houve edição, o sistema informa que não há edição para desfazer.
