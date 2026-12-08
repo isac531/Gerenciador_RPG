@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "IAcessoRepositorio.h"
+#include "ICampanhaRepositorio.h"
 #include "IPersonagemRepositorio.h"
 #include "IUsuarioRepositorio.h"
 #include "TipoArmazenamento.h"
@@ -12,6 +13,7 @@ struct Repositorios {
     std::unique_ptr<IUsuarioRepositorio> usuarios;
     std::unique_ptr<IPersonagemRepositorio> personagens;
     std::unique_ptr<IAcessoRepositorio> acessos;
+    std::unique_ptr<ICampanhaRepositorio> campanhas;
 };
 
 // Abstract Factory (padrao de criacao), no papel de AbstractFactory.
@@ -19,8 +21,9 @@ struct Repositorios {
 // Esta classe abstrata fica na camada business: a business sabe QUE precisa
 // de repositorios e O QUE eles fazem (as interfaces I...Repositorio), mas nao
 // sabe COMO nem ONDE os dados sao guardados. Cada metodo criar...() declara a
-// criacao de um produto da familia (usuarios, personagens, acessos); a
-// subclasse (em src/infra) cria a familia completa de um mesmo mecanismo,
+// criacao de um produto da familia (usuarios, personagens, acessos,
+// campanhas); a subclasse (em src/infra) cria a familia completa de um
+// mesmo mecanismo,
 // sem misturar repositorios de mecanismos diferentes.
 //
 // Para um novo mecanismo (ex.: banco de dados), cria-se uma nova subclasse;
@@ -38,6 +41,7 @@ public:
     virtual std::unique_ptr<IUsuarioRepositorio> criarRepositorioUsuarios() const = 0;
     virtual std::unique_ptr<IPersonagemRepositorio> criarRepositorioPersonagens() const = 0;
     virtual std::unique_ptr<IAcessoRepositorio> criarRepositorioAcessos() const = 0;
+    virtual std::unique_ptr<ICampanhaRepositorio> criarRepositorioCampanhas() const = 0;
 
     // Mecanismo de armazenamento que esta fabrica produz.
     virtual TipoArmazenamento tipo() const = 0;
@@ -49,6 +53,7 @@ public:
         repositorios.usuarios = criarRepositorioUsuarios();
         repositorios.personagens = criarRepositorioPersonagens();
         repositorios.acessos = criarRepositorioAcessos();
+        repositorios.campanhas = criarRepositorioCampanhas();
         return repositorios;
     }
 };
