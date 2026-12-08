@@ -109,7 +109,7 @@ O sistema DEVE permitir ao mestre da campanha editar o nome, a descrição, o li
 - **THEN** o sistema exibe "Campanha nao encontrada." e nada é alterado
 
 ### Requirement: RF19 — Excluir campanha
-O sistema DEVE permitir ao mestre da campanha excluí-la pelo ID, com as participações dela, e informar quando o ID não existe. Quem não é o mestre da campanha NÃO DEVE poder excluí-la.
+O sistema DEVE permitir ao mestre da campanha excluí-la pelo ID, com as participações e o histórico de rolagens dela, e informar quando o ID não existe. Quem não é o mestre da campanha NÃO DEVE poder excluí-la.
 
 **Prioridade:** Importante
 **Casos de uso:** UC20
@@ -118,6 +118,11 @@ O sistema DEVE permitir ao mestre da campanha excluí-la pelo ID, com as partici
 - **GIVEN** existe a campanha 1, do mestre 1
 - **WHEN** o usuário 1 pede a exclusão da campanha 1
 - **THEN** o sistema exibe "Campanha excluida com sucesso." e a campanha some da listagem
+
+#### Scenario: Histórico de rolagens apagado junto
+- **GIVEN** a campanha 1 tem 3 rolagens e a campanha 2 tem 1 rolagem
+- **WHEN** o mestre da campanha 1 a exclui
+- **THEN** as 3 rolagens da campanha 1 deixam de existir e a rolagem da campanha 2 continua
 
 #### Scenario: Usuário que não é o mestre da campanha
 - **GIVEN** existe a campanha 1, do mestre 1
@@ -130,7 +135,7 @@ O sistema DEVE permitir ao mestre da campanha excluí-la pelo ID, com as partici
 - **THEN** o sistema exibe "Campanha nao encontrada." e nada é alterado
 
 ### Requirement: RF20 — Entrar em campanha com um personagem
-O sistema DEVE permitir a um usuário com papel Jogador entrar em uma campanha com um personagem dele, criando uma participação ativa com a data de entrada. O sistema NÃO DEVE aceitar a entrada quando a campanha estiver encerrada, quando já tiver o número máximo de jogadores ativos, quando o jogador já participar dela com algum personagem, quando o usuário não for Jogador ou quando o personagem for de outro usuário. O mesmo personagem PODE participar de campanhas diferentes. O sistema DEVE informar o motivo de qualquer recusa.
+O sistema DEVE permitir a um usuário com papel Jogador entrar em uma campanha com um personagem dele, criando uma participação ativa com a data de entrada. O sistema NÃO DEVE aceitar a entrada quando a campanha estiver encerrada, quando já tiver o número máximo de jogadores ativos, quando o jogador já participar dela com algum personagem, quando o usuário não for Jogador ou quando o personagem for de outro usuário. A participação ativa dá ao jogador o direito de rolar dados na campanha (RF22). O mesmo personagem PODE participar de campanhas diferentes. O sistema DEVE informar o motivo de qualquer recusa.
 
 **Prioridade:** Essencial
 **Casos de uso:** UC09, UC10
@@ -139,6 +144,11 @@ O sistema DEVE permitir a um usuário com papel Jogador entrar em uma campanha c
 - **GIVEN** existe a campanha 1 ativa, com limite 2 e sem jogadores, e o personagem 1 do usuário 2, que é Jogador
 - **WHEN** o usuário informa a campanha 1, o jogador 2 e o personagem 1
 - **THEN** o sistema exibe "Personagem entrou na campanha com sucesso." e a listagem mostra a campanha com 1/2 jogadores e o personagem 1 com status Ativa
+
+#### Scenario: Entrada dá acesso às rolagens
+- **GIVEN** o jogador 2 não participa da campanha 1 e por isso não pode rolar dados nela
+- **WHEN** o jogador 2 entra na campanha 1 com o personagem 1
+- **THEN** o jogador 2 passa a poder rolar dados na campanha 1 e a ver o histórico dela
 
 #### Scenario: Usuário que não é jogador
 - **GIVEN** o usuário 1 tem papel Mestre e o personagem 5 é dele
@@ -181,7 +191,7 @@ O sistema DEVE permitir a um usuário com papel Jogador entrar em uma campanha c
 - **THEN** o sistema exibe "Falha no armazenamento:" seguido do motivo e a campanha continua sem a participação
 
 ### Requirement: RF21 — Sair da campanha
-O sistema DEVE permitir tirar um personagem de uma campanha, marcando a participação ativa como "saiu" e mantendo-a no histórico da campanha, o que libera a vaga. Só o dono do personagem ou o mestre da campanha DEVE poder fazê-lo. Um jogador que saiu PODE entrar de novo, e isso cria uma nova participação.
+O sistema DEVE permitir tirar um personagem de uma campanha, marcando a participação ativa como "saiu" e mantendo-a no histórico da campanha, o que libera a vaga. Só o dono do personagem ou o mestre da campanha DEVE poder fazê-lo. Um jogador que saiu PODE entrar de novo, e isso cria uma nova participação. Quem saiu perde o acesso às rolagens da campanha (RF22, RF24 e RF25), mas as rolagens que fez continuam no histórico.
 
 **Prioridade:** Importante
 **Casos de uso:** UC21
@@ -205,6 +215,11 @@ O sistema DEVE permitir tirar um personagem de uma campanha, marcando a particip
 - **GIVEN** o personagem 1 não participa da campanha 1
 - **WHEN** o usuário informa a campanha 1 e o personagem 1 para sair
 - **THEN** o sistema exibe "Nao foi possivel sair: Esse personagem nao participa da campanha."
+
+#### Scenario: Sair tira o acesso às rolagens e mantém o histórico
+- **GIVEN** o jogador 2 fez uma rolagem na campanha 1 e saiu dela
+- **WHEN** o jogador 2 tenta rolar dados ou pedir o histórico da campanha 1, e depois o mestre pede o histórico
+- **THEN** o sistema recusa o jogador 2 com "Apenas o mestre da campanha ou um jogador com participacao ativa pode usar as rolagens dela." e o histórico do mestre continua com a rolagem do jogador 2
 
 #### Scenario: Voltar depois de sair
 - **GIVEN** o jogador 2 saiu da campanha 1 com o personagem 1
