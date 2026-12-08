@@ -7,6 +7,7 @@
 #include "../src/business/log/ILogger.h"
 #include "../src/infra/RepositorioAcessoMemoria.h"
 #include "../src/infra/RepositorioCampanhaMemoria.h"
+#include "../src/infra/RepositorioRolagemMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "TestRunner.h"
@@ -53,19 +54,20 @@ struct CenarioDesfazer {
     RepositorioPersonagemInstavel personagens;
     RepositorioAcessoMemoria acessos;
     RepositorioCampanhaMemoria campanhas;
+    RepositorioRolagemMemoria rolagens;
     LoggerEspiao logger;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
     int dono = 0;
     int id = 0;
 
     CenarioDesfazer() {
-        fachada.inicializar(usuarios, personagens, acessos, campanhas);
+        fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens);
         fachada.definirLogger(logger);
         dono = fachada.criarConta(Usuario("isac", "Senha@123", Papel::MESTRE));
         id = fachada.criarPersonagem(Personagem(dono, fichaNivel(3, 27)));
     }
 
-    ~CenarioDesfazer() { fachada.inicializar(usuarios, personagens, acessos, campanhas); }
+    ~CenarioDesfazer() { fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens); }
 
     int nivelAtual() const { return fachada.buscarPersonagem(id)->getFicha().nivel; }
 };
@@ -142,7 +144,7 @@ TESTE(inicializar_deve_esquecer_a_ultima_edicao) {
     CenarioDesfazer cenario;
     cenario.fachada.editarPersonagem(cenario.id, fichaNivel(4, 35));
     cenario.fachada.inicializar(cenario.usuarios, cenario.personagens, cenario.acessos,
-                                cenario.campanhas);
+                                cenario.campanhas, cenario.rolagens);
 
     VERIFICAR(!cenario.fachada.desfazerUltimaEdicao().has_value());
     VERIFICAR(cenario.nivelAtual() == 4);

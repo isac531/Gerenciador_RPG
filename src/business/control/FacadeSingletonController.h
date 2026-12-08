@@ -10,15 +10,19 @@
 #include "../log/ILogger.h"
 #include "../memento/HistoricoEdicaoPersonagem.h"
 #include "../model/Campanha.h"
+#include "../model/Rolagem.h"
 #include "../model/Personagem.h"
 #include "../model/Usuario.h"
 #include "../repository/IAcessoRepositorio.h"
 #include "../repository/ICampanhaRepositorio.h"
+#include "../repository/IRolagemRepositorio.h"
+#include "../sorteio/ISorteador.h"
 #include "../repository/IPersonagemRepositorio.h"
 #include "../repository/IUsuarioRepositorio.h"
 #include "ControleCampanha.h"
 #include "ControleCriarConta.h"
 #include "ControleLogin.h"
+#include "ControleRolagem.h"
 #include "ControlePersonagem.h"
 #include "ControleRelatorioAcessos.h"
 #include "ControleUsuarios.h"
@@ -31,7 +35,7 @@
 // personagens dele.
 //
 // Uso: FacadeSingletonController::getInstancia().inicializar(usuarios, personagens, acessos,
-// campanhas)
+// campanhas, rolagens)
 // uma vez, na raiz de composicao (main.cpp); depois, so getInstancia().
 class FacadeSingletonController {
 public:
@@ -46,7 +50,9 @@ public:
     // O relogio do registro de acessos pode ser trocado nos testes.
     void inicializar(IUsuarioRepositorio& usuarios, IPersonagemRepositorio& personagens,
                      IAcessoRepositorio& acessos, ICampanhaRepositorio& campanhas,
-                     ControleLogin::Relogio relogio = ControleLogin::agora);
+                     IRolagemRepositorio& rolagens,
+                     ControleLogin::Relogio relogio = ControleLogin::agora,
+                     ISorteador* sorteador = nullptr);
 
     // Define onde a fachada registra os eventos (cadastros, logins,
     // exclusoes, falhas de armazenamento). Chamar depois de inicializar();
@@ -93,6 +99,18 @@ public:
     void entrarNaCampanha(int idCampanha, int idJogador, int idPersonagem);
     void sairDaCampanha(int idUsuario, int idCampanha, int idPersonagem);
 
+    // ----- Rolagens (UC08, UC22, UC23) -----
+    // Quem usa as rolagens de uma campanha: o mestre dela e os jogadores com
+    // participacao ativa. Lancam IdInvalidoException, PermissaoNegadaException
+    // (SemParticipacaoAtivaException) ou RolagemInvalidaException (formato NdX+M,
+    // tipo de dado, quantidade, modificador ou motivo) conforme a regra violada.
+    // Retorna a rolagem guardada, com o ID, os valores sorteados e o total.
+    Rolagem realizarRolagem(int idCampanha, int idUsuario, const std::string& expressao,
+                            const std::string& motivo);
+    std::vector<Rolagem> listarRolagens(int idCampanha, int idUsuario) const;
+    // Retorna std::nullopt se o ID nao existir.
+    std::optional<Rolagem> buscarRolagem(int id, int idUsuario) const;
+
     // ----- Desfazer a ultima edicao de ficha (UC17, RF15, Memento) -----
     // Volta o personagem da ultima edicao a ficha anterior e retorna o
     // personagem restaurado; std::nullopt se nao ha edicao para desfazer.
@@ -103,7 +121,8 @@ public:
     std::size_t obterQuantidadeUsuarios() const;
     std::size_t obterQuantidadePersonagens() const;
     std::size_t obterQuantidadeCampanhas() const;
-    // Usuarios + personagens + campanhas.
+    std::size_t obterQuantidadeRolagens() const;
+    // Usuarios + personagens + campanhas + rolagens.
     std::size_t obterQuantidadeEntidades() const;
 
 private:
@@ -114,17 +133,21 @@ private:
     ControleUsuarios& controleUsuarios() const;
     ControlePersonagem& controlePersonagem() const;
     ControleCampanha& controleCampanha() const;
+    ControleRolagem& controleRolagem() const;
     ControleLogin& controleLogin() const;
     ControleRelatorioAcessos& controleRelatorio() const;
     ILogger& logger() const;
 
-    // Executa o comando de contagem; as quatro consultas de quantidade usam o mesmo.
+    // Executa o comando de contagem; as cinco consultas de quantidade usam o mesmo.
     QuantidadeEntidades contarEntidades() const;
 
     std::unique_ptr<ControleCriarConta> controleCriarConta_;
     std::unique_ptr<ControleUsuarios> controleUsuarios_;
     std::unique_ptr<ControlePersonagem> controlePersonagem_;
     std::unique_ptr<ControleCampanha> controleCampanha_;
+    std::unique_ptr<ControleRolagem> controleRolagem_;
+    // Sorteador do sistema, usado quando inicializar() nao recebe outro.
+    std::unique_ptr<ISorteador> sorteadorPadrao_;
     std::unique_ptr<ControleLogin> controleLogin_;
     std::unique_ptr<ControleRelatorioAcessos> controleRelatorio_;
     InvocadorComandos invocador_;

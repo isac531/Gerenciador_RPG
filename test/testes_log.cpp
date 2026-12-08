@@ -9,6 +9,7 @@
 #include "../src/infra/LogCAdapter.h"
 #include "../src/infra/RepositorioAcessoMemoria.h"
 #include "../src/infra/RepositorioCampanhaMemoria.h"
+#include "../src/infra/RepositorioRolagemMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "ArquivoTemporario.h"
@@ -84,9 +85,10 @@ TESTE(fachada_deve_registrar_login_aceito_e_recusado_sem_a_senha) {
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
     RepositorioCampanhaMemoria campanhas;
+    RepositorioRolagemMemoria rolagens;
     LoggerEmMemoria logger;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
-    fachada.inicializar(usuarios, personagens, acessos, campanhas);
+    fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens);
     fachada.definirLogger(logger);
 
     fachada.criarConta(Usuario("isac", "Dado#2026", Papel::MESTRE));
@@ -104,5 +106,5 @@ TESTE(fachada_deve_registrar_login_aceito_e_recusado_sem_a_senha) {
     VERIFICAR(!contem(log, "Errada#99"));
     VERIFICAR(!contem(log, "fraca"));
 
-    fachada.inicializar(usuarios, personagens, acessos, campanhas);  // volta ao logger nulo
+    fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens);  // volta ao logger nulo
 }

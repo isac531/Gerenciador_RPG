@@ -15,6 +15,7 @@
 #include "../src/infra/RepositorioAcessoMemoria.h"
 #include "../src/infra/RepositorioCampanhaArquivoBinario.h"
 #include "../src/infra/RepositorioCampanhaMemoria.h"
+#include "../src/infra/RepositorioRolagemMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "ArquivoTemporario.h"
@@ -79,6 +80,7 @@ struct CenarioCampanha {
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
     RepositorioCampanhaInstavel campanhas;
+    RepositorioRolagemMemoria rolagens;
     LoggerEspiao logger;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
     int mestre = 0;
@@ -89,7 +91,7 @@ struct CenarioCampanha {
     int personagemDoOutroJogador = 0;
 
     CenarioCampanha() {
-        fachada.inicializar(usuarios, personagens, acessos, campanhas, [] { return kInstante; });
+        fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens, [] { return kInstante; });
         fachada.definirLogger(logger);
         mestre = fachada.criarConta(Usuario("isac", kSenhaValida, Papel::MESTRE));
         outroMestre = fachada.criarConta(Usuario("bia", kSenhaValida, Papel::MESTRE));
@@ -702,12 +704,13 @@ TESTE(campanhas_devem_sobreviver_ao_reinicio_com_arquivo_binario) {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
+    RepositorioRolagemMemoria rolagens;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
 
     int idCampanha = 0;
     {
         RepositorioCampanhaArquivoBinario campanhas(arquivo.caminho());
-        fachada.inicializar(usuarios, personagens, acessos, campanhas, [] { return kInstante; });
+        fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens, [] { return kInstante; });
         const int mestre = fachada.criarConta(Usuario("isac", kSenhaValida, Papel::MESTRE));
         const int jogador = fachada.criarConta(Usuario("lia", kSenhaValida, Papel::JOGADOR));
         const int personagem = fachada.criarPersonagem(Personagem(jogador, Ficha{"Thorin", 3, 27, Atributos{}}));
@@ -716,7 +719,7 @@ TESTE(campanhas_devem_sobreviver_ao_reinicio_com_arquivo_binario) {
     }
 
     RepositorioCampanhaArquivoBinario reaberto(arquivo.caminho());
-    fachada.inicializar(usuarios, personagens, acessos, reaberto);
+    fachada.inicializar(usuarios, personagens, acessos, reaberto, rolagens);
     const auto campanha = fachada.buscarCampanha(idCampanha);
     VERIFICAR(campanha.has_value() && campanha->getNome() == "Tormenta");
     VERIFICAR(campanha->quantidadeJogadoresAtivos() == 1);

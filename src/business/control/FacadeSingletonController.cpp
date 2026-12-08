@@ -6,6 +6,7 @@
 
 #include "../command/BuscarCampanhaComando.h"
 #include "../command/BuscarPersonagemComando.h"
+#include "../command/BuscarRolagemComando.h"
 #include "../command/ContarEntidadesComando.h"
 #include "../command/CriarCampanhaComando.h"
 #include "../command/CriarContaComando.h"
@@ -21,8 +22,11 @@
 #include "../command/GerarRelatorioAcessosComando.h"
 #include "../command/ListarCampanhasComando.h"
 #include "../command/ListarPersonagensComando.h"
+#include "../command/ListarRolagensComando.h"
 #include "../command/ListarUsuariosComando.h"
+#include "../command/RealizarRolagemComando.h"
 #include "../command/SairDaCampanhaComando.h"
+#include "../sorteio/SorteadorPadrao.h"
 
 namespace {
 
@@ -46,11 +50,19 @@ void FacadeSingletonController::inicializar(IUsuarioRepositorio& usuarios,
                                             IPersonagemRepositorio& personagens,
                                             IAcessoRepositorio& acessos,
                                             ICampanhaRepositorio& campanhas,
-                                            ControleLogin::Relogio relogio) {
+                                            IRolagemRepositorio& rolagens,
+                                            ControleLogin::Relogio relogio,
+                                            ISorteador* sorteador) {
+    if (sorteador == nullptr) {
+        sorteadorPadrao_ = std::make_unique<SorteadorPadrao>();
+        sorteador = sorteadorPadrao_.get();
+    }
     controleCriarConta_ = std::make_unique<ControleCriarConta>(usuarios);
     controleUsuarios_ = std::make_unique<ControleUsuarios>(usuarios);
     controlePersonagem_ = std::make_unique<ControlePersonagem>(personagens, usuarios);
     controleCampanha_ = std::make_unique<ControleCampanha>(campanhas, usuarios, personagens, relogio);
+    controleRolagem_ = std::make_unique<ControleRolagem>(rolagens, campanhas, usuarios, *sorteador,
+                                                         relogio);
     controleRelatorio_ = std::make_unique<ControleRelatorioAcessos>(usuarios, acessos, relogio);
     controleLogin_ = std::make_unique<ControleLogin>(usuarios, acessos, std::move(relogio));
     logger_ = nullptr;
@@ -71,6 +83,10 @@ ControlePersonagem& FacadeSingletonController::controlePersonagem() const {
 
 ControleCampanha& FacadeSingletonController::controleCampanha() const {
     return exigirInicializado(controleCampanha_);
+}
+
+ControleRolagem& FacadeSingletonController::controleRolagem() const {
+    return exigirInicializado(controleRolagem_);
 }
 
 ControleLogin& FacadeSingletonController::controleLogin() const {
@@ -107,8 +123,8 @@ std::vector<Usuario> FacadeSingletonController::listarUsuarios() const {
 }
 
 bool FacadeSingletonController::excluirUsuario(int id) {
-    ExcluirUsuarioComando comando(controlePersonagem(), controleUsuarios(), controleCampanha(), id,
-                                  logger());
+    ExcluirUsuarioComando comando(controlePersonagem(), controleUsuarios(), controleCampanha(), controleRolagem(),
+                                  id, logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
@@ -168,7 +184,8 @@ void FacadeSingletonController::editarCampanha(int idUsuario, int idCampanha,
 }
 
 bool FacadeSingletonController::excluirCampanha(int idUsuario, int idCampanha) {
-    ExcluirCampanhaComando comando(controleCampanha(), idUsuario, idCampanha, logger());
+    ExcluirCampanhaComando comando(controleCampanha(), controleRolagem(), idUsuario, idCampanha,
+                                  logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
@@ -198,6 +215,28 @@ void FacadeSingletonController::sairDaCampanha(int idUsuario, int idCampanha, in
     invocador_.executar(comando, logger());
 }
 
+Rolagem FacadeSingletonController::realizarRolagem(int idCampanha, int idUsuario,
+                                                   const std::string& expressao,
+                                                   const std::string& motivo) {
+    RealizarRolagemComando comando(controleRolagem(), idCampanha, idUsuario, expressao, motivo,
+                                   logger());
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+std::vector<Rolagem> FacadeSingletonController::listarRolagens(int idCampanha,
+                                                               int idUsuario) const {
+    ListarRolagensComando comando(controleRolagem(), idCampanha, idUsuario);
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+std::optional<Rolagem> FacadeSingletonController::buscarRolagem(int id, int idUsuario) const {
+    BuscarRolagemComando comando(controleRolagem(), id, idUsuario);
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
 std::optional<Personagem> FacadeSingletonController::desfazerUltimaEdicao() {
     DesfazerEdicaoPersonagemComando comando(controlePersonagem(), historicoEdicao_, logger());
     invocador_.executar(comando, logger());
@@ -216,12 +255,17 @@ std::size_t FacadeSingletonController::obterQuantidadeCampanhas() const {
     return contarEntidades().campanhas;
 }
 
+std::size_t FacadeSingletonController::obterQuantidadeRolagens() const {
+    return contarEntidades().rolagens;
+}
+
 std::size_t FacadeSingletonController::obterQuantidadeEntidades() const {
     return contarEntidades().total();
 }
 
 QuantidadeEntidades FacadeSingletonController::contarEntidades() const {
-    ContarEntidadesComando comando(controleUsuarios(), controlePersonagem(), controleCampanha());
+    ContarEntidadesComando comando(controleUsuarios(), controlePersonagem(), controleCampanha(),
+                                   controleRolagem());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
