@@ -110,11 +110,8 @@ void ControleCampanha::entrar(int idCampanha, int idJogador, int idPersonagem) {
         throw CampanhaCheiaException();
     }
 
-    Participacao participacao;
-    participacao.idPersonagem = idPersonagem;
-    participacao.idJogador = idJogador;
-    participacao.dataEntrada = relogio_();
-    participacao.status = StatusParticipacao::ATIVA;
+    const Participacao participacao(idPersonagem, idJogador, relogio_(),
+                                    StatusParticipacao::ATIVA);
     campanhas_.atualizar(campanha->comParticipacao(participacao));
 }
 
@@ -126,14 +123,8 @@ void ControleCampanha::sair(int idUsuario, int idCampanha, int idPersonagem) {
     if (!campanha->personagemParticipa(idPersonagem)) {
         throw IdInvalidoException("Esse personagem nao participa da campanha.");
     }
-    int idDono = SEM_ID;
-    for (const Participacao& participacao : campanha->getParticipacoes()) {
-        if (participacao.idPersonagem == idPersonagem &&
-            participacao.status == StatusParticipacao::ATIVA) {
-            idDono = participacao.idJogador;
-        }
-    }
-    if (idUsuario != idDono && idUsuario != campanha->getIdMestre()) {
+    const int idDono = campanha->participacaoAtivaDoPersonagem(idPersonagem)->getIdJogador();
+    if (idUsuario != idDono && !campanha->ehMestre(idUsuario)) {
         throw PermissaoNegadaException(
             "Apenas o dono do personagem ou o mestre da campanha pode tirar o personagem dela.");
     }

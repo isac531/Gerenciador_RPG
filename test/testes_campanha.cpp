@@ -69,7 +69,7 @@ DadosCampanha dadosCampanha(const std::string& nome = "A Mina Perdida", int limi
 
 Participacao participacao(int idPersonagem, int idJogador,
                           StatusParticipacao status = StatusParticipacao::ATIVA) {
-    return Participacao{idPersonagem, idJogador, kInstante, status};
+    return Participacao(idPersonagem, idJogador, kInstante, status);
 }
 
 // Fachada ligada a repositorios novos em memoria, com dois mestres (isac e
@@ -159,9 +159,9 @@ TESTE(saida_deve_manter_o_historico_e_exclusao_deve_remove_lo) {
     const Campanha campanha = Campanha(1, 1, dadosCampanha("X", 2)).comParticipacao(participacao(10, 100));
     const Campanha saiu = campanha.comSaidaDoPersonagem(10);
     VERIFICAR(saiu.getParticipacoes().size() == 1);
-    VERIFICAR(saiu.getParticipacoes()[0].status == StatusParticipacao::SAIU);
+    VERIFICAR(saiu.getParticipacoes()[0].getStatus() == StatusParticipacao::SAIU);
     VERIFICAR(campanha.semParticipacoesDoPersonagem(10).getParticipacoes().empty());
-    VERIFICAR(campanha.getParticipacoes()[0].status == StatusParticipacao::ATIVA);
+    VERIFICAR(campanha.getParticipacoes()[0].getStatus() == StatusParticipacao::ATIVA);
 }
 
 // ---------- Regras de validacao ----------
@@ -275,8 +275,8 @@ TESTE(repositorio_campanha_binario_deve_persistir_entre_instancias) {
         RepositorioCampanhaArquivoBinario repositorio(arquivo.caminho());
         const int id = repositorio.adicionar(Campanha(1, dadosCampanha("Tormenta", 4)));
         repositorio.atualizar(repositorio.buscar(id)
-                                  ->comParticipacao(Participacao{5, 3, kInstante, StatusParticipacao::ATIVA})
-                                  .comParticipacao(Participacao{6, 4, kInstante + 60, StatusParticipacao::SAIU}));
+                                  ->comParticipacao(Participacao(5, 3, kInstante, StatusParticipacao::ATIVA))
+                                  .comParticipacao(Participacao(6, 4, kInstante + 60, StatusParticipacao::SAIU)));
         const int idExcluido = repositorio.adicionar(Campanha(2, dadosCampanha("Eberron")));
         repositorio.remover(idExcluido);
     }
@@ -289,9 +289,9 @@ TESTE(repositorio_campanha_binario_deve_persistir_entre_instancias) {
     VERIFICAR(tormenta.getNome() == "Tormenta" && tormenta.getDescricao() == "Aventura em Phandelver");
     VERIFICAR(tormenta.getLimiteJogadores() == 4 && tormenta.getStatus() == StatusCampanha::ATIVA);
     VERIFICAR(tormenta.getParticipacoes().size() == 2);
-    VERIFICAR(tormenta.getParticipacoes()[0].idPersonagem == 5 && tormenta.getParticipacoes()[0].idJogador == 3);
-    VERIFICAR(tormenta.getParticipacoes()[1].dataEntrada == kInstante + 60);
-    VERIFICAR(tormenta.getParticipacoes()[1].status == StatusParticipacao::SAIU);
+    VERIFICAR(tormenta.getParticipacoes()[0].getIdPersonagem() == 5 && tormenta.getParticipacoes()[0].getIdJogador() == 3);
+    VERIFICAR(tormenta.getParticipacoes()[1].getDataEntrada() == kInstante + 60);
+    VERIFICAR(tormenta.getParticipacoes()[1].getStatus() == StatusParticipacao::SAIU);
     VERIFICAR(reaberto.adicionar(Campanha(1, dadosCampanha("Nova"))) == 3);
 }
 
@@ -521,10 +521,10 @@ TESTE(jogador_deve_entrar_na_campanha_com_o_seu_personagem) {
     const auto campanha = cenario.fachada.buscarCampanha(id);
     VERIFICAR(campanha->quantidadeJogadoresAtivos() == 1);
     const Participacao& entrada = campanha->getParticipacoes()[0];
-    VERIFICAR(entrada.idPersonagem == cenario.personagemDoJogador);
-    VERIFICAR(entrada.idJogador == cenario.jogador);
-    VERIFICAR(entrada.dataEntrada == kInstante);
-    VERIFICAR(entrada.status == StatusParticipacao::ATIVA);
+    VERIFICAR(entrada.getIdPersonagem() == cenario.personagemDoJogador);
+    VERIFICAR(entrada.getIdJogador() == cenario.jogador);
+    VERIFICAR(entrada.getDataEntrada() == kInstante);
+    VERIFICAR(entrada.getStatus() == StatusParticipacao::ATIVA);
 }
 
 TESTE(mestre_nao_deve_entrar_na_campanha_como_jogador) {
@@ -601,7 +601,7 @@ TESTE(jogador_deve_sair_da_campanha_liberando_a_vaga_e_mantendo_o_historico) {
     const auto campanha = cenario.fachada.buscarCampanha(id);
     VERIFICAR(campanha->quantidadeJogadoresAtivos() == 0);
     VERIFICAR(campanha->getParticipacoes().size() == 1);
-    VERIFICAR(campanha->getParticipacoes()[0].status == StatusParticipacao::SAIU);
+    VERIFICAR(campanha->getParticipacoes()[0].getStatus() == StatusParticipacao::SAIU);
     VERIFICAR_NAO_LANCA(cenario.fachada.entrarNaCampanha(id, cenario.outroJogador, cenario.personagemDoOutroJogador));
 }
 
@@ -664,7 +664,7 @@ TESTE(excluir_usuario_jogador_deve_tirar_os_personagens_dele_das_campanhas) {
     VERIFICAR(cenario.fachada.excluirUsuario(cenario.jogador));
     const auto campanha = cenario.fachada.buscarCampanha(id);
     VERIFICAR(campanha->getParticipacoes().size() == 1);
-    VERIFICAR(campanha->getParticipacoes()[0].idPersonagem == cenario.personagemDoOutroJogador);
+    VERIFICAR(campanha->getParticipacoes()[0].getIdPersonagem() == cenario.personagemDoOutroJogador);
 }
 
 TESTE(excluir_personagem_deve_tirar_a_participacao_dele_da_campanha) {
@@ -720,7 +720,7 @@ TESTE(campanhas_devem_sobreviver_ao_reinicio_com_arquivo_binario) {
     const auto campanha = fachada.buscarCampanha(idCampanha);
     VERIFICAR(campanha.has_value() && campanha->getNome() == "Tormenta");
     VERIFICAR(campanha->quantidadeJogadoresAtivos() == 1);
-    VERIFICAR(campanha->getParticipacoes()[0].dataEntrada == kInstante);
+    VERIFICAR(campanha->getParticipacoes()[0].getDataEntrada() == kInstante);
 }
 
 // ---------- Comandos e log ----------

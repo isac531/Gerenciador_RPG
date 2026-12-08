@@ -12,10 +12,10 @@ using namespace arquivo_binario;
 namespace {
 
 void escreverParticipacao(std::ostream& saida, const Participacao& participacao) {
-    escreverInt32(saida, participacao.idPersonagem);
-    escreverInt32(saida, participacao.idJogador);
-    escreverInt64(saida, participacao.dataEntrada);
-    escreverUint8(saida, static_cast<std::uint8_t>(participacao.status));
+    escreverInt32(saida, participacao.getIdPersonagem());
+    escreverInt32(saida, participacao.getIdJogador());
+    escreverInt64(saida, participacao.getDataEntrada());
+    escreverUint8(saida, static_cast<std::uint8_t>(participacao.getStatus()));
 }
 
 void escreverCampanha(std::ostream& saida, const Campanha& campanha) {
@@ -33,15 +33,15 @@ void escreverCampanha(std::ostream& saida, const Campanha& campanha) {
 }
 
 Participacao lerParticipacao(std::istream& entrada, const std::string& caminho) {
-    Participacao participacao;
-    participacao.idPersonagem = lerInt32(entrada);
-    participacao.idJogador = lerInt32(entrada);
-    participacao.dataEntrada = lerInt64(entrada);
-    if (!statusParticipacaoDeCodigo(lerUint8(entrada), participacao.status)) {
+    const int idPersonagem = lerInt32(entrada);
+    const int idJogador = lerInt32(entrada);
+    const std::int64_t dataEntrada = lerInt64(entrada);
+    StatusParticipacao status;
+    if (!statusParticipacaoDeCodigo(lerUint8(entrada), status)) {
         throw FalhaArmazenamentoException(
             "Arquivo " + caminho + " corrompido: status de participacao invalido.");
     }
-    return participacao;
+    return Participacao(idPersonagem, idJogador, dataEntrada, status);
 }
 
 Campanha lerCampanha(std::istream& entrada, const std::string& caminho) {

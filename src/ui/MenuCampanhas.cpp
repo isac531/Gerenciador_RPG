@@ -46,13 +46,13 @@ void exibir(const Campanha& campanha, const std::string& loginMestre,
         std::cout << "    Descricao: " << campanha.getDescricao() << '\n';
     }
     for (const Participacao& participacao : campanha.getParticipacoes()) {
-        const auto personagem = nomePersonagem.find(participacao.idPersonagem);
-        const auto jogador = loginJogador.find(participacao.idJogador);
-        std::cout << "    Personagem " << participacao.idPersonagem << " ("
+        const auto personagem = nomePersonagem.find(participacao.getIdPersonagem());
+        const auto jogador = loginJogador.find(participacao.getIdJogador());
+        std::cout << "    Personagem " << participacao.getIdPersonagem() << " ("
                   << (personagem != nomePersonagem.end() ? personagem->second : "?")
                   << ") | Jogador: " << (jogador != loginJogador.end() ? jogador->second : "?")
-                  << " | Entrada: " << formatarData(participacao.dataEntrada)
-                  << " | " << statusParticipacaoParaTexto(participacao.status) << '\n';
+                  << " | Entrada: " << formatarData(participacao.getDataEntrada())
+                  << " | " << statusParticipacaoParaTexto(participacao.getStatus()) << '\n';
     }
 }
 

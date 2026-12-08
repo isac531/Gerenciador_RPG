@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include "DadosCampanha.h"
@@ -51,6 +52,15 @@ public:
     std::size_t quantidadeJogadoresAtivos() const;
     bool jogadorParticipa(int idJogador) const;
     bool personagemParticipa(int idPersonagem) const;
+
+    // Participacao ativa do jogador (ele ocupa uma vaga por campanha) ou do
+    // personagem; std::nullopt se nao houver. E o que da ao jogador o direito de
+    // rolar dados na campanha (RF22).
+    std::optional<Participacao> participacaoAtivaDoJogador(int idJogador) const;
+    std::optional<Participacao> participacaoAtivaDoPersonagem(int idPersonagem) const;
+
+    // O mestre conduz a campanha.
+    bool ehMestre(int idUsuario) const;
     bool estaCheia() const;
 
 private:
