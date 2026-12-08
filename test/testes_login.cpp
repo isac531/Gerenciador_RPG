@@ -4,6 +4,7 @@
 #include "../src/business/control/FacadeSingletonController.h"
 #include "../src/business/exception/Excecoes.h"
 #include "../src/infra/RepositorioAcessoMemoria.h"
+#include "../src/infra/RepositorioCampanhaMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "TestRunner.h"
@@ -74,8 +75,9 @@ TESTE(fachada_deve_fazer_login_e_registrar_o_acesso) {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
+    RepositorioCampanhaMemoria campanhas;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
-    fachada.inicializar(usuarios, personagens, acessos, [] { return kInstante; });
+    fachada.inicializar(usuarios, personagens, acessos, campanhas, [] { return kInstante; });
     fachada.criarConta(Usuario("bia", "Senha@123", Papel::JOGADOR));
 
     VERIFICAR(fachada.fazerLogin("bia", "Senha@123").getLogin() == "bia");

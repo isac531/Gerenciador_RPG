@@ -9,11 +9,14 @@
 #include "../command/InvocadorComandos.h"
 #include "../log/ILogger.h"
 #include "../memento/HistoricoEdicaoPersonagem.h"
+#include "../model/Campanha.h"
 #include "../model/Personagem.h"
 #include "../model/Usuario.h"
 #include "../repository/IAcessoRepositorio.h"
+#include "../repository/ICampanhaRepositorio.h"
 #include "../repository/IPersonagemRepositorio.h"
 #include "../repository/IUsuarioRepositorio.h"
+#include "ControleCampanha.h"
 #include "ControleCriarConta.h"
 #include "ControleLogin.h"
 #include "ControlePersonagem.h"
@@ -27,7 +30,8 @@
 // que envolvem mais de um deles, como excluir um usuario junto com os
 // personagens dele.
 //
-// Uso: FacadeSingletonController::getInstancia().inicializar(usuarios, personagens, acessos)
+// Uso: FacadeSingletonController::getInstancia().inicializar(usuarios, personagens, acessos,
+// campanhas)
 // uma vez, na raiz de composicao (main.cpp); depois, so getInstancia().
 class FacadeSingletonController {
 public:
@@ -41,7 +45,7 @@ public:
     // a ultima edicao de ficha.
     // O relogio do registro de acessos pode ser trocado nos testes.
     void inicializar(IUsuarioRepositorio& usuarios, IPersonagemRepositorio& personagens,
-                     IAcessoRepositorio& acessos,
+                     IAcessoRepositorio& acessos, ICampanhaRepositorio& campanhas,
                      ControleLogin::Relogio relogio = ControleLogin::agora);
 
     // Define onde a fachada registra os eventos (cadastros, logins,
@@ -73,6 +77,22 @@ public:
     std::optional<Personagem> buscarPersonagem(int id) const;
     std::vector<Personagem> listarPersonagens() const;
 
+    // ----- Campanhas (UC05, UC09, UC10) -----
+    // Quem age e informado pelo ID, porque ainda nao ha sessao (RF07
+    // parcial). Papeis: so o Mestre cria; so o mestre da campanha edita e
+    // exclui; so o Jogador entra, com um personagem dele.
+    // Lancam PermissaoNegadaException, IdInvalidoException,
+    // CampanhaInvalidaException ou ParticipacaoInvalidaException conforme a
+    // regra violada.
+    int criarCampanha(const Campanha& campanha);
+    void editarCampanha(int idUsuario, int idCampanha, const DadosCampanha& dados);
+    // Retorna false se o ID nao existir.
+    bool excluirCampanha(int idUsuario, int idCampanha);
+    std::optional<Campanha> buscarCampanha(int id) const;
+    std::vector<Campanha> listarCampanhas() const;
+    void entrarNaCampanha(int idCampanha, int idJogador, int idPersonagem);
+    void sairDaCampanha(int idUsuario, int idCampanha, int idPersonagem);
+
     // ----- Desfazer a ultima edicao de ficha (UC17, RF15, Memento) -----
     // Volta o personagem da ultima edicao a ficha anterior e retorna o
     // personagem restaurado; std::nullopt se nao ha edicao para desfazer.
@@ -82,7 +102,8 @@ public:
     // ----- Quantidade de entidades cadastradas (RF12) -----
     std::size_t obterQuantidadeUsuarios() const;
     std::size_t obterQuantidadePersonagens() const;
-    // Usuarios + personagens.
+    std::size_t obterQuantidadeCampanhas() const;
+    // Usuarios + personagens + campanhas.
     std::size_t obterQuantidadeEntidades() const;
 
 private:
@@ -92,16 +113,18 @@ private:
     ControleCriarConta& controleCriarConta() const;
     ControleUsuarios& controleUsuarios() const;
     ControlePersonagem& controlePersonagem() const;
+    ControleCampanha& controleCampanha() const;
     ControleLogin& controleLogin() const;
     ControleRelatorioAcessos& controleRelatorio() const;
     ILogger& logger() const;
 
-    // Executa o comando de contagem; as tres consultas de quantidade usam o mesmo.
+    // Executa o comando de contagem; as quatro consultas de quantidade usam o mesmo.
     QuantidadeEntidades contarEntidades() const;
 
     std::unique_ptr<ControleCriarConta> controleCriarConta_;
     std::unique_ptr<ControleUsuarios> controleUsuarios_;
     std::unique_ptr<ControlePersonagem> controlePersonagem_;
+    std::unique_ptr<ControleCampanha> controleCampanha_;
     std::unique_ptr<ControleLogin> controleLogin_;
     std::unique_ptr<ControleRelatorioAcessos> controleRelatorio_;
     InvocadorComandos invocador_;
