@@ -9,7 +9,7 @@
 | **Armazenamento** | Mecanismo em que o sistema guarda os usuários durante a execução, escolhido ao iniciar: *memória* (dados perdidos ao fechar) ou *arquivo binário* (dados mantidos entre execuções). | persistência (no texto para o usuário), banco | "Armazenamento: arquivo binário `usuarios.dat`" |
 | **Atributo** | Uma das seis medidas básicas de um personagem: Força, Destreza, Constituição, Inteligência, Sabedoria e Carisma. Valor inteiro, normalmente de 1 a 20. | característica, stat | Força 16 |
 | **Bônus de proficiência** | Valor somado a testes em que o personagem é treinado; depende do nível (+2 do nível 1 ao 4, até +6 no nível 17 em diante). | bônus de treino | Nível 5 → +3 |
-| **Campanha** | Conjunto de sessões de jogo conduzidas por um Mestre, com uma história contínua e um número máximo de Jogadores. | mesa, aventura, partida | "A Mina Perdida de Phandelver", até 5 jogadores |
+| **Campanha** | Conjunto de sessões de jogo conduzidas por um Mestre, com uma história contínua e um número máximo de Jogadores (de 1 a 12). No sistema tem nome, descrição e status (ativa aceita jogadores; encerrada não). | mesa, aventura, partida | "A Mina Perdida de Phandelver", até 5 jogadores |
 | **Classe de armadura (CA)** | Valor que uma rolagem de ataque precisa igualar ou superar para acertar o personagem. | defesa, armadura | CA 15 |
 | **Classe de dificuldade (CD)** | Valor que um teste precisa igualar ou superar para ter sucesso; definido pelo Mestre. | dificuldade, alvo | CD 12 para escalar o muro |
 | **Desfazer edição** | Voltar a ficha de um personagem ao estado anterior à última edição feita na execução atual (RF15). Só a última edição pode ser desfeita. | undo, voltar | Nível 4 → desfazer → nível 3 |
