@@ -40,4 +40,4 @@ Se uma etapa falhar no meio, o usuário continua existindo, como já era com os 
 
 Não aplicado: nenhum requisito de campanha pede desfazer. O padrão continua restrito à ficha do personagem (ADR-0009).
 
-Decisões registradas em [ADR-0010](../../../docs/07-arquitetura/adr/0010-campanha-participacoes-e-permissoes.md).
+Decisões registradas em [ADR-0010](../../../../docs/07-arquitetura/adr/0010-campanha-participacoes-e-permissoes.md).
