@@ -8,6 +8,7 @@
 
 #include "../business/exception/Excecoes.h"
 #include "Console.h"
+#include "MenuRolagens.h"
 
 using console::lerInteiro;
 using console::lerLinha;
@@ -69,6 +70,7 @@ bool MenuCampanhas::executar() {
                      "4. Excluir campanha\n"
                      "5. Entrar em campanha\n"
                      "6. Sair de campanha\n"
+                     "7. Rolagens\n"
                      "0. Voltar\n";
 
         int opcao;
@@ -95,6 +97,9 @@ bool MenuCampanhas::executar() {
             break;
         case 6:
             if (!sair()) return false;
+            break;
+        case 7:
+            if (!MenuRolagens(fachada_).executar()) return false;
             break;
         case 0:
             return true;

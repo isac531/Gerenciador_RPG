@@ -19,7 +19,7 @@ std::optional<TipoArmazenamento> MenuPrincipal::escolherArmazenamento() {
         int opcao;
         if (!lerInteiro("Escolha o armazenamento:\n"
                         "1. Memoria (RAM)\n"
-                        "2. Arquivo binario (usuarios.dat, personagens.dat, acessos.dat e campanhas.dat)\n"
+                        "2. Arquivo binario (usuarios.dat, personagens.dat, acessos.dat, campanhas.dat e rolagens.dat)\n"
                         "Opcao: ",
                         opcao)) {
             if (!std::cin) {
@@ -208,5 +208,6 @@ void MenuPrincipal::exibirQuantidadeEntidades() const {
     std::cout << "Entidades cadastradas: " << fachada_.obterQuantidadeEntidades()
               << " (usuarios: " << fachada_.obterQuantidadeUsuarios()
               << ", personagens: " << fachada_.obterQuantidadePersonagens()
-              << ", campanhas: " << fachada_.obterQuantidadeCampanhas() << ")\n";
+              << ", campanhas: " << fachada_.obterQuantidadeCampanhas()
+              << ", rolagens: " << fachada_.obterQuantidadeRolagens() << ")\n";
 }
