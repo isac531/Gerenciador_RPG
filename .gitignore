@@ -11,6 +11,7 @@ test_runner
 usuarios.dat
 personagens.dat
 acessos.dat
+campanhas.dat
 rpg.log
 relatorio-acessos.*
 *.dat.tmp
