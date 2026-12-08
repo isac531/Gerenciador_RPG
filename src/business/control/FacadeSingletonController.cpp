@@ -4,18 +4,25 @@
 #include <string>
 #include <utility>
 
+#include "../command/BuscarCampanhaComando.h"
 #include "../command/BuscarPersonagemComando.h"
 #include "../command/ContarEntidadesComando.h"
+#include "../command/CriarCampanhaComando.h"
 #include "../command/CriarContaComando.h"
 #include "../command/CriarPersonagemComando.h"
 #include "../command/DesfazerEdicaoPersonagemComando.h"
+#include "../command/EditarCampanhaComando.h"
 #include "../command/EditarPersonagemComando.h"
+#include "../command/EntrarNaCampanhaComando.h"
+#include "../command/ExcluirCampanhaComando.h"
 #include "../command/ExcluirPersonagemComando.h"
 #include "../command/ExcluirUsuarioComando.h"
 #include "../command/FazerLoginComando.h"
 #include "../command/GerarRelatorioAcessosComando.h"
+#include "../command/ListarCampanhasComando.h"
 #include "../command/ListarPersonagensComando.h"
 #include "../command/ListarUsuariosComando.h"
+#include "../command/SairDaCampanhaComando.h"
 
 namespace {
 
@@ -38,10 +45,12 @@ FacadeSingletonController& FacadeSingletonController::getInstancia() {
 void FacadeSingletonController::inicializar(IUsuarioRepositorio& usuarios,
                                             IPersonagemRepositorio& personagens,
                                             IAcessoRepositorio& acessos,
+                                            ICampanhaRepositorio& campanhas,
                                             ControleLogin::Relogio relogio) {
     controleCriarConta_ = std::make_unique<ControleCriarConta>(usuarios);
     controleUsuarios_ = std::make_unique<ControleUsuarios>(usuarios);
     controlePersonagem_ = std::make_unique<ControlePersonagem>(personagens, usuarios);
+    controleCampanha_ = std::make_unique<ControleCampanha>(campanhas, usuarios, personagens, relogio);
     controleRelatorio_ = std::make_unique<ControleRelatorioAcessos>(usuarios, acessos, relogio);
     controleLogin_ = std::make_unique<ControleLogin>(usuarios, acessos, std::move(relogio));
     logger_ = nullptr;
@@ -58,6 +67,10 @@ ControleUsuarios& FacadeSingletonController::controleUsuarios() const {
 
 ControlePersonagem& FacadeSingletonController::controlePersonagem() const {
     return exigirInicializado(controlePersonagem_);
+}
+
+ControleCampanha& FacadeSingletonController::controleCampanha() const {
+    return exigirInicializado(controleCampanha_);
 }
 
 ControleLogin& FacadeSingletonController::controleLogin() const {
@@ -94,7 +107,8 @@ std::vector<Usuario> FacadeSingletonController::listarUsuarios() const {
 }
 
 bool FacadeSingletonController::excluirUsuario(int id) {
-    ExcluirUsuarioComando comando(controlePersonagem(), controleUsuarios(), id, logger());
+    ExcluirUsuarioComando comando(controlePersonagem(), controleUsuarios(), controleCampanha(), id,
+                                  logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
@@ -124,7 +138,7 @@ void FacadeSingletonController::editarPersonagem(int id, const Ficha& ficha) {
 }
 
 bool FacadeSingletonController::excluirPersonagem(int id) {
-    ExcluirPersonagemComando comando(controlePersonagem(), id, logger());
+    ExcluirPersonagemComando comando(controlePersonagem(), controleCampanha(), id, logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
@@ -141,6 +155,49 @@ std::vector<Personagem> FacadeSingletonController::listarPersonagens() const {
     return comando.resultado();
 }
 
+int FacadeSingletonController::criarCampanha(const Campanha& campanha) {
+    CriarCampanhaComando comando(controleCampanha(), campanha, logger());
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+void FacadeSingletonController::editarCampanha(int idUsuario, int idCampanha,
+                                               const DadosCampanha& dados) {
+    EditarCampanhaComando comando(controleCampanha(), idUsuario, idCampanha, dados, logger());
+    invocador_.executar(comando, logger());
+}
+
+bool FacadeSingletonController::excluirCampanha(int idUsuario, int idCampanha) {
+    ExcluirCampanhaComando comando(controleCampanha(), idUsuario, idCampanha, logger());
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+std::optional<Campanha> FacadeSingletonController::buscarCampanha(int id) const {
+    BuscarCampanhaComando comando(controleCampanha(), id);
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+std::vector<Campanha> FacadeSingletonController::listarCampanhas() const {
+    ListarCampanhasComando comando(controleCampanha());
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+void FacadeSingletonController::entrarNaCampanha(int idCampanha, int idJogador,
+                                                 int idPersonagem) {
+    EntrarNaCampanhaComando comando(controleCampanha(), idCampanha, idJogador, idPersonagem,
+                                    logger());
+    invocador_.executar(comando, logger());
+}
+
+void FacadeSingletonController::sairDaCampanha(int idUsuario, int idCampanha, int idPersonagem) {
+    SairDaCampanhaComando comando(controleCampanha(), idUsuario, idCampanha, idPersonagem,
+                                  logger());
+    invocador_.executar(comando, logger());
+}
+
 std::optional<Personagem> FacadeSingletonController::desfazerUltimaEdicao() {
     DesfazerEdicaoPersonagemComando comando(controlePersonagem(), historicoEdicao_, logger());
     invocador_.executar(comando, logger());
@@ -155,12 +212,16 @@ std::size_t FacadeSingletonController::obterQuantidadePersonagens() const {
     return contarEntidades().personagens;
 }
 
+std::size_t FacadeSingletonController::obterQuantidadeCampanhas() const {
+    return contarEntidades().campanhas;
+}
+
 std::size_t FacadeSingletonController::obterQuantidadeEntidades() const {
     return contarEntidades().total();
 }
 
 QuantidadeEntidades FacadeSingletonController::contarEntidades() const {
-    ContarEntidadesComando comando(controleUsuarios(), controlePersonagem());
+    ContarEntidadesComando comando(controleUsuarios(), controlePersonagem(), controleCampanha());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }

@@ -3,16 +3,24 @@
 #include <string>
 
 ExcluirUsuarioComando::ExcluirUsuarioComando(ControlePersonagem& personagens,
-                                             ControleUsuarios& usuarios, int id, ILogger& logger)
-    : personagens_(personagens), usuarios_(usuarios), id_(id), logger_(logger) {}
+                                             ControleUsuarios& usuarios,
+                                             ControleCampanha& campanhas, int id, ILogger& logger)
+    : personagens_(personagens), usuarios_(usuarios), campanhas_(campanhas), id_(id),
+      logger_(logger) {}
 
 std::string ExcluirUsuarioComando::descricaoFalha() const {
     return "Falha ao excluir usuario";
 }
 
 bool ExcluirUsuarioComando::executarComResultado() {
-    // Personagens primeiro: se a exclusao falhar no meio, o usuario continua
-    // existindo e nenhum personagem fica sem dono.
+    // Campanhas e personagens primeiro: se a exclusao falhar no meio, o
+    // usuario continua existindo e nenhum personagem ou campanha fica sem dono.
+    campanhas_.excluirDoMestre(id_);
+    for (const Personagem& personagem : personagens_.listar()) {
+        if (personagem.getIdDono() == id_) {
+            campanhas_.removerPersonagem(personagem.getId());
+        }
+    }
     personagens_.excluirDoDono(id_);
     const bool excluido = usuarios_.excluirConta(id_);
     if (excluido) {

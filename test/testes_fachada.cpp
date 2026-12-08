@@ -3,6 +3,7 @@
 #include "../src/business/control/FacadeSingletonController.h"
 #include "../src/business/exception/Excecoes.h"
 #include "../src/infra/RepositorioAcessoMemoria.h"
+#include "../src/infra/RepositorioCampanhaMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "TestRunner.h"
@@ -16,9 +17,10 @@ struct CenarioFachada {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
+    RepositorioCampanhaMemoria campanhas;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
 
-    CenarioFachada() { fachada.inicializar(usuarios, personagens, acessos); }
+    CenarioFachada() { fachada.inicializar(usuarios, personagens, acessos, campanhas); }
 
     int criarUsuario(const std::string& login) {
         return fachada.criarConta(Usuario(login, kSenhaValida, Papel::JOGADOR));

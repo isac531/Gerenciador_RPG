@@ -13,6 +13,7 @@
 #include "../src/business/exception/Excecoes.h"
 #include "../src/business/log/ILogger.h"
 #include "../src/infra/RepositorioAcessoMemoria.h"
+#include "../src/infra/RepositorioCampanhaMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "TestRunner.h"
@@ -70,6 +71,8 @@ struct CenarioComando {
     ControleCriarConta criarConta{usuarios};
     ControleUsuarios controleUsuarios{usuarios};
     ControlePersonagem controlePersonagem{personagens, usuarios};
+    RepositorioCampanhaMemoria campanhas;
+    ControleCampanha controleCampanha{campanhas, usuarios, personagens};
     LoggerEspiao logger;
     InvocadorComandos invocador;
     HistoricoEdicaoPersonagem historico;
@@ -107,8 +110,8 @@ TESTE(comando_de_exclusao_deve_excluir_o_usuario_e_os_personagens_dele) {
     const int dono = cenario.criarConta.criarConta(Usuario("isac", kSenhaValida, Papel::MESTRE));
     cenario.controlePersonagem.criar(Personagem(dono, Ficha{"Thorin", 1, 10, Atributos{}}));
 
-    ExcluirUsuarioComando comando(cenario.controlePersonagem, cenario.controleUsuarios, dono,
-                                  cenario.logger);
+    ExcluirUsuarioComando comando(cenario.controlePersonagem, cenario.controleUsuarios,
+                                  cenario.controleCampanha, dono, cenario.logger);
     cenario.invocador.executar(comando, cenario.logger);
 
     VERIFICAR(comando.resultado());
@@ -180,14 +183,15 @@ TESTE(fachada_deve_registrar_no_log_a_falha_de_armazenamento_ao_criar_conta) {
     RepositorioUsuarioSemEspaco usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
+    RepositorioCampanhaMemoria campanhas;
     LoggerEspiao logger;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
-    fachada.inicializar(usuarios, personagens, acessos);
+    fachada.inicializar(usuarios, personagens, acessos, campanhas);
     fachada.definirLogger(logger);
 
     VERIFICAR_LANCA(fachada.criarConta(Usuario("isac", kSenhaValida, Papel::JOGADOR)),
                     FalhaArmazenamentoException);
     VERIFICAR(logger.registrou("ERROR Falha ao criar conta: disco cheio"));
 
-    fachada.inicializar(usuarios, personagens, acessos);  // volta ao logger nulo
+    fachada.inicializar(usuarios, personagens, acessos, campanhas);  // volta ao logger nulo
 }
