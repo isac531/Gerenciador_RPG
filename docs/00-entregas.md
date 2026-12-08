@@ -116,3 +116,13 @@ Cada data é uma **release**: PR de `develop` → `main` com a tag indicada (ver
 - [ ] Documentação consistente com o código: diagramas, casos de uso, ADRs
 - [ ] Release `v1.0.0` em `main`
 - [ ] *Demais itens: a definir pelo professor.*
+
+### Campanha (acréscimo da equipe)
+
+> Seção acrescentada pela equipe. O texto do professor acima não foi alterado.
+
+- [x] Change `crud-campanha` (RF16 a RF21 e ajustes em RF05, RF06, RF11 e RF12) arquivada em `openspec/changes/archive/2026-12-07-crud-campanha/`; `openspec/specs/campanhas/` criada
+- [x] Código: `Campanha`, `DadosCampanha` e `Participacao`; `ICampanhaRepositorio` (memória e arquivo binário `campanhas.dat`, criados pela Abstract Factory); `ControleCampanha` com permissões por papel; 7 comandos (Command) executados pela `FacadeSingletonController`; menu "8. Campanhas"
+- [x] Testes: `test/testes_campanha.cpp` (64 testes novos; 164 no total, todos passando)
+- [x] Documentação: casos de uso UC05, UC09, UC19 e UC21 (e UC10, UC18 e UC20 no índice), telas TL06 a TL08, análise §7.4, [ADR-0010](07-arquitetura/adr/0010-campanha-participacoes-e-permissoes.md), diagramas e rastreabilidade em `08-projeto.md`
+
