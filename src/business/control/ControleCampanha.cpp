@@ -10,9 +10,10 @@
 ControleCampanha::ControleCampanha(ICampanhaRepositorio& campanhas,
                                    const IUsuarioRepositorio& usuarios,
                                    const IPersonagemRepositorio& personagens,
+                                   const PublicadorExclusoes& exclusoes,
                                    ControleLogin::Relogio relogio)
     : campanhas_(campanhas), usuarios_(usuarios), personagens_(personagens),
-      relogio_(std::move(relogio)) {
+      exclusoes_(exclusoes), relogio_(std::move(relogio)) {
     regras_.push_back(std::make_unique<NomeCampanhaRegra>());
     regras_.push_back(std::make_unique<DescricaoCampanhaRegra>());
     regras_.push_back(std::make_unique<LimiteJogadoresRegra>());
@@ -68,13 +69,19 @@ bool ControleCampanha::excluir(int idUsuario, int idCampanha) {
         return false;
     }
     exigirDoMestre(idUsuario, idCampanha, "excluir a campanha");
+    return remover(idCampanha);
+}
+
+bool ControleCampanha::remover(int idCampanha) {
+    // Dependentes primeiro (historico de rolagens), como na exclusao de usuario.
+    exclusoes_.avisarExclusaoCampanha(idCampanha);
     return campanhas_.remover(idCampanha);
 }
 
 std::size_t ControleCampanha::excluirDoMestre(int idMestre) {
     std::size_t excluidas = 0;
     for (const Campanha& campanha : campanhas_.listarPorMestre(idMestre)) {
-        if (campanhas_.remover(campanha.getId())) {
+        if (remover(campanha.getId())) {
             ++excluidas;
         }
     }
@@ -141,6 +148,14 @@ std::size_t ControleCampanha::removerPersonagem(int idPersonagem) {
         }
     }
     return afetadas;
+}
+
+void ControleCampanha::aoExcluirUsuario(int idUsuario) {
+    excluirDoMestre(idUsuario);
+}
+
+void ControleCampanha::aoExcluirPersonagem(int idPersonagem) {
+    removerPersonagem(idPersonagem);
 }
 
 std::optional<Campanha> ControleCampanha::buscar(int id) const {

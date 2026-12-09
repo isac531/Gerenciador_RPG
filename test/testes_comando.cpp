@@ -72,16 +72,24 @@ struct CenarioComando {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     ControleCriarConta criarConta{usuarios};
-    ControleUsuarios controleUsuarios{usuarios};
-    ControlePersonagem controlePersonagem{personagens, usuarios};
+    PublicadorExclusoes exclusoes;
+    ControleUsuarios controleUsuarios{usuarios, exclusoes};
+    ControlePersonagem controlePersonagem{personagens, usuarios, exclusoes};
     RepositorioCampanhaMemoria campanhas;
     RepositorioRolagemMemoria rolagens;
-    ControleCampanha controleCampanha{campanhas, usuarios, personagens};
+    ControleCampanha controleCampanha{campanhas, usuarios, personagens, exclusoes};
     SorteadorPadrao sorteador{1};
     ControleRolagem controleRolagem{rolagens, campanhas, usuarios, sorteador};
     LoggerEspiao logger;
     InvocadorComandos invocador;
     HistoricoEdicaoPersonagem historico;
+
+    // Como a fachada faz em inicializar() (Observer, ADR-0012).
+    void inscreverObservadores() {
+        exclusoes.inscrever(controlePersonagem);
+        exclusoes.inscrever(controleCampanha);
+        exclusoes.inscrever(controleRolagem);
+    }
 
     int criarThorinNivel3() {
         const int dono = criarConta.criarConta(Usuario("isac", kSenhaValida, Papel::MESTRE));
@@ -116,9 +124,8 @@ TESTE(comando_de_exclusao_deve_excluir_o_usuario_e_os_personagens_dele) {
     const int dono = cenario.criarConta.criarConta(Usuario("isac", kSenhaValida, Papel::MESTRE));
     cenario.controlePersonagem.criar(Personagem(dono, Ficha{"Thorin", 1, 10, Atributos{}}));
 
-    ExcluirUsuarioComando comando(cenario.controlePersonagem, cenario.controleUsuarios,
-                                  cenario.controleCampanha, cenario.controleRolagem, dono,
-                                  cenario.logger);
+    cenario.inscreverObservadores();
+    ExcluirUsuarioComando comando(cenario.controleUsuarios, dono, cenario.logger);
     cenario.invocador.executar(comando, cenario.logger);
 
     VERIFICAR(comando.resultado());

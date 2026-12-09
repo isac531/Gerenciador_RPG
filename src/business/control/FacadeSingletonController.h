@@ -13,6 +13,7 @@
 #include "../model/Rolagem.h"
 #include "../model/Personagem.h"
 #include "../model/Usuario.h"
+#include "../observer/PublicadorExclusoes.h"
 #include "../repository/IAcessoRepositorio.h"
 #include "../repository/ICampanhaRepositorio.h"
 #include "../repository/IRolagemRepositorio.h"
@@ -30,9 +31,10 @@
 // Fachada unica da camada de negocio (padroes Facade e Singleton, ADR-0004).
 // A interface conversa so com esta classe. Cada metodo publico monta o
 // comando do caso de uso (padrao Command, ADR-0008) e o entrega ao
-// InvocadorComandos; os comandos chamam os controles e coordenam operacoes
-// que envolvem mais de um deles, como excluir um usuario junto com os
-// personagens dele.
+// InvocadorComandos; os comandos chamam os controles. As exclusoes em
+// cascata (usuario -> personagens, campanhas e rolagens; personagem ->
+// participacoes; campanha -> rolagens) seguem o padrao Observer (ADR-0012):
+// a fachada inscreve os controles no PublicadorExclusoes ao inicializar.
 //
 // Uso: FacadeSingletonController::getInstancia().inicializar(usuarios, personagens, acessos,
 // campanhas, rolagens)
@@ -63,7 +65,8 @@ public:
     // ----- Usuarios (UC01, UC03, UC04) -----
     int criarConta(const Usuario& usuario);
     std::vector<Usuario> listarUsuarios() const;
-    // Exclui o usuario e os personagens dele. Retorna false se o ID nao existir.
+    // Exclui o usuario e tudo o que depende dele (Observer, ADR-0012).
+    // Retorna false se o ID nao existir.
     bool excluirUsuario(int id);
 
     // ----- Login (UC02) e registro de acessos (RF13) -----
@@ -138,9 +141,14 @@ private:
     ControleRelatorioAcessos& controleRelatorio() const;
     ILogger& logger() const;
 
+    void inscreverObservadoresDeExclusao();
+
     // Executa o comando de contagem; as cinco consultas de quantidade usam o mesmo.
     QuantidadeEntidades contarEntidades() const;
 
+    // Subject do Observer (ADR-0012): avisa os controles inscritos antes de
+    // cada exclusao. Recriado a cada inicializar(), junto com os controles.
+    std::unique_ptr<PublicadorExclusoes> exclusoes_;
     std::unique_ptr<ControleCriarConta> controleCriarConta_;
     std::unique_ptr<ControleUsuarios> controleUsuarios_;
     std::unique_ptr<ControlePersonagem> controlePersonagem_;

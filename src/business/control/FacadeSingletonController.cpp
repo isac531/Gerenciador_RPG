@@ -57,16 +57,28 @@ void FacadeSingletonController::inicializar(IUsuarioRepositorio& usuarios,
         sorteadorPadrao_ = std::make_unique<SorteadorPadrao>();
         sorteador = sorteadorPadrao_.get();
     }
+    exclusoes_ = std::make_unique<PublicadorExclusoes>();
     controleCriarConta_ = std::make_unique<ControleCriarConta>(usuarios);
-    controleUsuarios_ = std::make_unique<ControleUsuarios>(usuarios);
-    controlePersonagem_ = std::make_unique<ControlePersonagem>(personagens, usuarios);
-    controleCampanha_ = std::make_unique<ControleCampanha>(campanhas, usuarios, personagens, relogio);
+    controleUsuarios_ = std::make_unique<ControleUsuarios>(usuarios, *exclusoes_);
+    controlePersonagem_ = std::make_unique<ControlePersonagem>(personagens, usuarios, *exclusoes_);
+    controleCampanha_ = std::make_unique<ControleCampanha>(campanhas, usuarios, personagens,
+                                                           *exclusoes_, relogio);
     controleRolagem_ = std::make_unique<ControleRolagem>(rolagens, campanhas, usuarios, *sorteador,
                                                          relogio);
+    inscreverObservadoresDeExclusao();
     controleRelatorio_ = std::make_unique<ControleRelatorioAcessos>(usuarios, acessos, relogio);
     controleLogin_ = std::make_unique<ControleLogin>(usuarios, acessos, std::move(relogio));
     logger_ = nullptr;
     historicoEdicao_.descartar();
+}
+
+// Quem guarda dados que dependem de outra entidade se inscreve aqui (Observer,
+// ADR-0012). Entidade nova com dependentes: inscrever o controle dela, sem
+// mexer nos comandos de exclusao.
+void FacadeSingletonController::inscreverObservadoresDeExclusao() {
+    exclusoes_->inscrever(*controlePersonagem_);
+    exclusoes_->inscrever(*controleCampanha_);
+    exclusoes_->inscrever(*controleRolagem_);
 }
 
 ControleCriarConta& FacadeSingletonController::controleCriarConta() const {
@@ -123,8 +135,7 @@ std::vector<Usuario> FacadeSingletonController::listarUsuarios() const {
 }
 
 bool FacadeSingletonController::excluirUsuario(int id) {
-    ExcluirUsuarioComando comando(controlePersonagem(), controleUsuarios(), controleCampanha(), controleRolagem(),
-                                  id, logger());
+    ExcluirUsuarioComando comando(controleUsuarios(), id, logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
@@ -154,7 +165,7 @@ void FacadeSingletonController::editarPersonagem(int id, const Ficha& ficha) {
 }
 
 bool FacadeSingletonController::excluirPersonagem(int id) {
-    ExcluirPersonagemComando comando(controlePersonagem(), controleCampanha(), id, logger());
+    ExcluirPersonagemComando comando(controlePersonagem(), id, logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
@@ -184,8 +195,7 @@ void FacadeSingletonController::editarCampanha(int idUsuario, int idCampanha,
 }
 
 bool FacadeSingletonController::excluirCampanha(int idUsuario, int idCampanha) {
-    ExcluirCampanhaComando comando(controleCampanha(), controleRolagem(), idUsuario, idCampanha,
-                                  logger());
+    ExcluirCampanhaComando comando(controleCampanha(), idUsuario, idCampanha, logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }
