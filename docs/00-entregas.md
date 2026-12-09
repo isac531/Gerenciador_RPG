@@ -140,3 +140,4 @@ Cada data é uma **release**: PR de `develop` → `main` com a tag indicada (ver
 > Seção acrescentada pela equipe. O texto do professor acima não foi alterado.
 
 - [x] **Observer** nas exclusões em cascata: `IObservadorExclusao`, `PublicadorExclusoes`; os comandos de exclusão deixam de conhecer os outros controles ([ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md), `test/testes_observer.cpp`, 12 testes; 235 no total)
+- [x] **Chain of Responsibility** nas checagens de entrar, rolar e agir como mestre: `ChecagemCampanha`, `PedidoCampanha`, `ChecagensCampanha`, `CadeiasChecagem` ([ADR-0013](07-arquitetura/adr/0013-chain-of-responsibility-checagens.md), `test/testes_cadeia.cpp`, 12 testes; 247 no total)

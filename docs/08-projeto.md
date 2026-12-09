@@ -19,6 +19,7 @@ src/
 │   ├── command/              ← Command: IComando, ComandoComResultado, InvocadorComandos e um comando por caso de uso (CriarContaComando, FazerLoginComando, ExcluirUsuarioComando, CriarPersonagemComando, CriarCampanhaComando, EntrarNaCampanhaComando, RealizarRolagemComando, DesfazerEdicaoPersonagemComando, ...)
 │   ├── sorteio/              ← ISorteador (fonte de números aleatórios injetável) e SorteadorPadrao (std::mt19937)
 │   ├── observer/             ← Observer: IObservadorExclusao (Observer) e PublicadorExclusoes (Subject) das exclusões em cascata
+│   ├── checagem/             ← Chain of Responsibility: ChecagemCampanha (Handler), PedidoCampanha, os elos de ChecagensCampanha e a montagem das cadeias (CadeiasChecagem)
 │   ├── memento/              ← Memento: MementoPersonagem (Memento) e HistoricoEdicaoPersonagem (Caretaker); o Originator é o Personagem, em model/
 │   └── log/                  ← ILogger (Target do Adapter) e LoggerNulo
 └── infra/                    ← repositórios em memória e em arquivo binário, ArquivoBinario, fábricas concretas (FabricaMemoria, FabricaArquivoBinario), EscolhaFabrica e LogCAdapter
@@ -129,6 +130,80 @@ sequenceDiagram
 ```
 
 **Mudança de contrato:** `ControleUsuarios`, `ControlePersonagem` e `ControleCampanha` recebem o `PublicadorExclusoes` no construtor; os três comandos de exclusão recebem só o próprio controle.
+
+#### b) Chain of Responsibility nas checagens de campanha ([ADR-0013](07-arquitetura/adr/0013-chain-of-responsibility-checagens.md))
+
+**Problema:** entrar e rolar repetiam a mesma sequência de checagens com variações (campanha existe, usuário existe, papel, personagem é dele, status, participação, vaga), com duplicação entre `ControleCampanha` e `ControleRolagem`.
+
+**Solução:** cada checagem é um elo; o pedido percorre a cadeia até um elo recusar ou a cadeia acabar. `CadeiasChecagem` define a ordem de cada caso de uso.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class ChecagemCampanha {
+        <<abstract, Handler>>
+        -proxima_ unique_ptr~ChecagemCampanha~
+        +encadear(proxima) ChecagemCampanha&
+        +verificar(pedido)
+        #checar(pedido)*
+    }
+    class PedidoCampanha {
+        <<Request>>
+        +idCampanha
+        +idUsuario
+        +idPersonagem
+        +campanha optional
+        +usuario optional
+        +personagem optional
+        +participacao optional
+    }
+    class CampanhaExisteChecagem
+    class UsuarioExisteChecagem
+    class PapelExigidoChecagem
+    class PersonagemExisteChecagem
+    class PersonagemDoUsuarioChecagem
+    class CampanhaAtivaChecagem
+    class AindaNaoParticipaChecagem
+    class CampanhaComVagaChecagem
+    class MestreDaCampanhaChecagem
+    class MestreOuParticipanteChecagem
+    class CadeiasChecagem {
+        <<namespace>>
+        +entrarNaCampanha(campanhas, usuarios, personagens)
+        +usarRolagens(campanhas, usuarios)
+        +usuarioExiste(usuarios)
+        +mestreDaCampanha(campanhas, acao)
+    }
+    class ControleCampanha { <<Client>> }
+    class ControleRolagem { <<Client>> }
+
+    ChecagemCampanha --> "0..1" ChecagemCampanha : próxima
+    ChecagemCampanha ..> PedidoCampanha
+    ChecagemCampanha <|-- CampanhaExisteChecagem
+    ChecagemCampanha <|-- UsuarioExisteChecagem
+    ChecagemCampanha <|-- PapelExigidoChecagem
+    ChecagemCampanha <|-- PersonagemExisteChecagem
+    ChecagemCampanha <|-- PersonagemDoUsuarioChecagem
+    ChecagemCampanha <|-- CampanhaAtivaChecagem
+    ChecagemCampanha <|-- AindaNaoParticipaChecagem
+    ChecagemCampanha <|-- CampanhaComVagaChecagem
+    ChecagemCampanha <|-- MestreDaCampanhaChecagem
+    ChecagemCampanha <|-- MestreOuParticipanteChecagem
+    CadeiasChecagem ..> ChecagemCampanha : monta
+    ControleCampanha --> ChecagemCampanha : entrar, editar, excluir
+    ControleRolagem --> ChecagemCampanha : rolar, listar, consultar
+```
+
+Cadeias montadas:
+
+| Caso de uso | Elos, na ordem |
+|---|---|
+| UC09 Entrar em campanha | campanha existe → jogador existe → papel Jogador → personagem existe → personagem é dele → campanha ativa → ainda não participa → há vaga |
+| UC08, UC22, UC23 Rolagens | campanha existe → usuário existe → mestre ou participação ativa |
+| UC19, UC20 Editar e excluir campanha | campanha existe → é o mestre dela |
+
+**Mudança de contrato:** nenhuma na fachada nem nos comandos. Saem os métodos privados `exigirDoMestre`, `exigirUsuario` e `exigirAcesso(Campanha)`; as mensagens e as exceções continuam as mesmas.
 
 ### Sprint 6 (S6.2) — Rolagem e participação
 
@@ -1539,7 +1614,7 @@ Nos cinco arquivos, a gravação é feita num arquivo temporário (`.tmp`) que d
 | Princípio | Onde aparece |
 |---|---|
 | **S** Responsabilidade única | Um controle por grupo de casos de uso (`ControleCriarConta` UC01, `ControleUsuarios` UC03/UC04, `ControlePersonagem` UC07/UC12–UC14, `ControleCampanha` UC05/UC09/UC18–UC21); a fachada só monta o comando do caso de uso e o entrega ao invocador, e cada caso de uso é um comando (a coordenação entre controles fica no comando); cada regra de validação é uma classe; a E/S binária fica em `ArquivoBinario`; a leitura do teclado fica em `ui/Console`; calcular estatísticas (`ControleRelatorioAcessos`) é separado de formatar o relatório (`GeradorRelatorioAcessos`); guardar a ficha anterior (`MementoPersonagem`) é separado de decidir quando guardá-la e descartá-la (`HistoricoEdicaoPersonagem`) |
-| **O** Aberto/fechado | Nova regra = nova classe que implementa `IRegraValidacao`, `IRegraFicha` ou `IRegraCampanha`; novo armazenamento = nova subclasse de `FabricaRepositorio`; novo formato de relatório = nova subclasse de `GeradorRelatorioAcessos`; nova biblioteca de log = novo adaptador de `ILogger`; novo caso de uso = novo comando, sem alterar os existentes, como o desfazer da S5.2 (NF-MAN-01, NF-MAN-02); entidade nova que depende de outra = novo observador de `IObservadorExclusao` inscrito na fachada, sem alterar os comandos de exclusão (S6.3) |
+| **O** Aberto/fechado | Nova regra = nova classe que implementa `IRegraValidacao`, `IRegraFicha` ou `IRegraCampanha`; novo armazenamento = nova subclasse de `FabricaRepositorio`; novo formato de relatório = nova subclasse de `GeradorRelatorioAcessos`; nova biblioteca de log = novo adaptador de `ILogger`; novo caso de uso = novo comando, sem alterar os existentes, como o desfazer da S5.2 (NF-MAN-01, NF-MAN-02); entidade nova que depende de outra = novo observador de `IObservadorExclusao` inscrito na fachada, sem alterar os comandos de exclusão (S6.3); checagem nova de campanha = novo elo de `ChecagemCampanha` e uma linha em `CadeiasChecagem` |
 | **L** Substituição de Liskov | Os repositórios em memória e em arquivo cumprem o mesmo contrato; `RepositorioPersonagemArquivoBinario` e `RepositorioCampanhaArquivoBinario` estendem a versão em memória sem mudar o comportamento esperado, só acrescentando a gravação |
 | **I** Segregação de interfaces | `IRegraValidacao`, `IRegraFicha` e `IRegraCampanha` têm um único método; a regra de ficha não depende de `Usuario`; um repositório por entidade (`ICampanhaRepositorio` guarda a campanha e suas participações), e `IAcessoRepositorio` só tem as operações que o histórico precisa (sem alterar nem remover) |
 | **D** Inversão de dependência | Os controles dependem das interfaces de repositório, recebidas no construtor; a `ui` depende da fachada recebida no construtor; a fachada e os comandos dependem de `ILogger`, não da biblioteca de log, e os comandos recebem os controles por referência; só `main.cpp` conhece as classes concretas de `infra` |
@@ -1560,10 +1635,11 @@ Nos cinco arquivos, a gravação é feita num arquivo temporário (`.tmp`) que d
 | Command | S5, S6 | IComando (Command), ComandoComResultado e os 22 comandos de `business/command` (12 até a S5, 7 de campanha e 3 de rolagem na S6), como CriarContaComando, FazerLoginComando e EntrarNaCampanhaComando (ConcreteCommand), InvocadorComandos (Invoker), ControleCriarConta, ControleLogin, ControleUsuarios, ControlePersonagem, ControleCampanha, ControleRolagem e ControleRelatorioAcessos (Receiver), FacadeSingletonController (Client) | Tirar da fachada a lógica, o log e o tratamento de falha de cada caso de uso: ela só monta o comando e o invocador o executa; caso de uso novo = comando novo, como o `DesfazerEdicaoPersonagemComando` do desfazer (S5.2) | [ADR-0008](07-arquitetura/adr/0008-fachada-command.md) |
 | Memento | S5 | Personagem (Originator: `criarMemento()` e `restaurar()`), MementoPersonagem (Memento, estado privado lido só pelo Personagem), HistoricoEdicaoPersonagem (Caretaker, guarda só a última edição); EditarPersonagemComando guarda o memento e DesfazerEdicaoPersonagemComando o usa | Desfazer a última edição da ficha (RF15) sem que a fachada, os comandos ou a `ui` conheçam o estado guardado, e sem mudar o repositório | [ADR-0009](07-arquitetura/adr/0009-memento-desfazer-edicao.md) |
 | Observer | S6 | IObservadorExclusao (Observer), PublicadorExclusoes (Subject), ControlePersonagem, ControleCampanha e ControleRolagem (ConcreteObserver), ControleUsuarios, ControlePersonagem e ControleCampanha (avisam antes de remover), FacadeSingletonController (cria o publicador e inscreve os observadores) | Exclusões em cascata (usuário → personagens, campanhas, rolagens; personagem → participações; campanha → rolagens) sem que os comandos de exclusão conheçam os outros controles; entidade dependente nova = nova inscrição (NF-CON-01, NF-MAN-01) | [ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md) |
+| Chain of Responsibility | S6 | ChecagemCampanha (Handler, `verificar()` não virtual repassa ao próximo), PedidoCampanha (Request), CampanhaExisteChecagem, UsuarioExisteChecagem, PapelExigidoChecagem, PersonagemExisteChecagem, PersonagemDoUsuarioChecagem, CampanhaAtivaChecagem, AindaNaoParticipaChecagem, CampanhaComVagaChecagem, MestreDaCampanhaChecagem e MestreOuParticipanteChecagem (ConcreteHandler), CadeiasChecagem (monta as cadeias), ControleCampanha e ControleRolagem (Client) | Tirar dos controles a sequência repetida de `if`s de entrar, rolar e agir como mestre; checagem nova = novo elo, sem mexer nos métodos dos controles (NF-MAN-02) | [ADR-0013](07-arquitetura/adr/0013-chain-of-responsibility-checagens.md) |
 
 ## 5. Rastreabilidade requisito → código → teste
 
-Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.cpp`, `test/testes_fabrica.cpp`, `test/testes_acesso.cpp`, `test/testes_login.cpp`, `test/testes_log.cpp`, `test/testes_relatorio.cpp`, `test/testes_comando.cpp`, `test/testes_memento.cpp`, `test/testes_desfazer.cpp`, `test/testes_campanha.cpp`, `test/testes_rolagem.cpp` e `test/testes_observer.cpp` (`cd src && make test`).
+Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.cpp`, `test/testes_fabrica.cpp`, `test/testes_acesso.cpp`, `test/testes_login.cpp`, `test/testes_log.cpp`, `test/testes_relatorio.cpp`, `test/testes_comando.cpp`, `test/testes_memento.cpp`, `test/testes_desfazer.cpp`, `test/testes_campanha.cpp`, `test/testes_rolagem.cpp`, `test/testes_observer.cpp` e `test/testes_cadeia.cpp` (`cd src && make test`).
 
 | Requisito | Classes | Testes | Situação |
 |---|---|---|---|
@@ -1600,7 +1676,8 @@ Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.
 | S6.1 Campanha | Campanha, ControleCampanha, repositórios de campanha, 7 comandos, MenuCampanhas (ADR-0010) | ver RF16 a RF21; log: fachada_deve_registrar_no_log_os_eventos_de_campanha, fachada_deve_registrar_aviso_quando_a_campanha_e_recusada | Implementado |
 | S6.2 Rolagem e participação | Rolagem, ControleRolagem, Participacao (classe), repositórios de rolagem, ISorteador, 3 comandos, MenuRolagens (ADR-0011) | ver RF22 a RF25 | Implementado |
 | S6.3a Observer nas exclusões em cascata | IObservadorExclusao, PublicadorExclusoes, ControleUsuarios, ControlePersonagem, ControleCampanha, ControleRolagem, os comandos de exclusão (ADR-0012) | `test/testes_observer.cpp` (12 testes), como publicador_deve_avisar_os_observadores_na_ordem_de_inscricao, excluir_usuario_deve_avisar_antes_de_remover_e_em_cascata, falha_ao_apagar_dependente_deve_manter_o_usuario e nova_entidade_dependente_so_precisa_se_inscrever_para_ser_apagada_em_cascata; os testes de cascata de RF06, RF11 e RF19 passam sem alteração | Implementado |
-| NF-MAN-03 Testes automatizados | test/ | 235 testes | Implementado |
+| S6.3b Chain of Responsibility nas checagens | ChecagemCampanha, PedidoCampanha, ChecagensCampanha, CadeiasChecagem, ControleCampanha, ControleRolagem (ADR-0013) | `test/testes_cadeia.cpp` (12 testes), como cadeia_deve_parar_no_primeiro_elo_que_recusa, cadeia_de_entrar_deve_mostrar_a_primeira_regra_violada e cadeia_de_rolagens_deve_achar_a_participacao_do_jogador_e_nenhuma_do_mestre; os testes de RF18 a RF25 passam sem alteração | Implementado |
+| NF-MAN-03 Testes automatizados | test/ | 247 testes | Implementado |
 | NF-CON-01, NF-CON-02, NF-CON-03 | ArquivoBinario, repositórios em arquivo, FalhaArmazenamentoException | arquivo_binario_truncado_deve_lancar_falha_armazenamento, arquivo_binario_corrompido_deve_lancar_falha_armazenamento, arquivo_de_personagens_corrompido_deve_lancar_falha_armazenamento | Implementado |
 | NF-DES-01 Tempo de listagem e carga | RepositorioArquivoBinario | medição manual em 14/10/2026: carga de 10.000 usuários em ~11 ms e listagem em ~5 ms | Atendido |
 | NF-USA-01, NF-USA-03 | MenuPrincipal, Excecoes.h | — (verificado executando o programa) | Implementado |
