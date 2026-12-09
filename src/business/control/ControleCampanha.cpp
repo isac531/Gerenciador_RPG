@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 
+#include "../checagem/CadeiasChecagem.h"
 #include "../exception/Excecoes.h"
 #include "../validation/RegrasCampanha.h"
 
@@ -12,13 +13,16 @@ ControleCampanha::ControleCampanha(ICampanhaRepositorio& campanhas,
                                    const IPersonagemRepositorio& personagens,
                                    const PublicadorExclusoes& exclusoes,
                                    ControleLogin::Relogio relogio)
-    : campanhas_(campanhas), usuarios_(usuarios), personagens_(personagens),
+    : campanhas_(campanhas), usuarios_(usuarios),
       exclusoes_(exclusoes), relogio_(std::move(relogio)) {
     regras_.push_back(std::make_unique<NomeCampanhaRegra>());
     regras_.push_back(std::make_unique<DescricaoCampanhaRegra>());
     regras_.push_back(std::make_unique<LimiteJogadoresRegra>());
     regras_.push_back(std::make_unique<LimiteNaoMenorQueParticipantesRegra>());
     regras_.push_back(std::make_unique<NomeCampanhaUnicoRegra>(campanhas));
+    podeEntrar_ = CadeiasChecagem::entrarNaCampanha(campanhas, usuarios, personagens);
+    podeEditar_ = CadeiasChecagem::mestreDaCampanha(campanhas, "editar a campanha");
+    podeExcluir_ = CadeiasChecagem::mestreDaCampanha(campanhas, "excluir a campanha");
 }
 
 void ControleCampanha::validar(const Campanha& campanha) const {
@@ -27,17 +31,14 @@ void ControleCampanha::validar(const Campanha& campanha) const {
     }
 }
 
-Campanha ControleCampanha::exigirDoMestre(int idUsuario, int idCampanha,
-                                          const char* acao) const {
-    const std::optional<Campanha> campanha = campanhas_.buscar(idCampanha);
-    if (!campanha) {
-        throw IdInvalidoException("Nao existe campanha com esse ID.");
-    }
-    if (campanha->getIdMestre() != idUsuario) {
-        throw PermissaoNegadaException(std::string("Apenas o mestre da campanha pode ") + acao +
-                                       ".");
-    }
-    return *campanha;
+PedidoCampanha ControleCampanha::verificar(const ChecagemCampanha& cadeia, int idCampanha,
+                                          int idUsuario, int idPersonagem) {
+    PedidoCampanha pedido;
+    pedido.idCampanha = idCampanha;
+    pedido.idUsuario = idUsuario;
+    pedido.idPersonagem = idPersonagem;
+    cadeia.verificar(pedido);
+    return pedido;
 }
 
 int ControleCampanha::criar(const Campanha& campanha) {
@@ -58,7 +59,7 @@ int ControleCampanha::criar(const Campanha& campanha) {
 }
 
 void ControleCampanha::editar(int idUsuario, int idCampanha, const DadosCampanha& dados) {
-    const Campanha atual = exigirDoMestre(idUsuario, idCampanha, "editar a campanha");
+    const Campanha atual = *verificar(*podeEditar_, idCampanha, idUsuario).campanha;
     const Campanha editada = atual.comDados(dados);
     validar(editada);
     campanhas_.atualizar(editada);
@@ -68,7 +69,7 @@ bool ControleCampanha::excluir(int idUsuario, int idCampanha) {
     if (!campanhas_.buscar(idCampanha)) {
         return false;
     }
-    exigirDoMestre(idUsuario, idCampanha, "excluir a campanha");
+    verificar(*podeExcluir_, idCampanha, idUsuario);
     return remover(idCampanha);
 }
 
@@ -89,37 +90,10 @@ std::size_t ControleCampanha::excluirDoMestre(int idMestre) {
 }
 
 void ControleCampanha::entrar(int idCampanha, int idJogador, int idPersonagem) {
-    const std::optional<Campanha> campanha = campanhas_.buscar(idCampanha);
-    if (!campanha) {
-        throw IdInvalidoException("Nao existe campanha com esse ID.");
-    }
-    const std::optional<Usuario> jogador = usuarios_.buscar(idJogador);
-    if (!jogador) {
-        throw IdInvalidoException("Nao existe usuario com esse ID para ser o jogador.");
-    }
-    if (jogador->getPapel() != Papel::JOGADOR) {
-        throw PermissaoNegadaException("Apenas usuarios com papel Jogador podem entrar em campanhas.");
-    }
-    const std::optional<Personagem> personagem = personagens_.buscar(idPersonagem);
-    if (!personagem) {
-        throw IdInvalidoException("Nao existe personagem com esse ID.");
-    }
-    if (personagem->getIdDono() != idJogador) {
-        throw PermissaoNegadaException("O personagem nao pertence a esse jogador.");
-    }
-    if (campanha->getStatus() == StatusCampanha::ENCERRADA) {
-        throw CampanhaEncerradaException();
-    }
-    if (campanha->jogadorParticipa(idJogador)) {
-        throw JogadorJaParticipaException();
-    }
-    if (campanha->estaCheia()) {
-        throw CampanhaCheiaException();
-    }
-
+    const PedidoCampanha pedido = verificar(*podeEntrar_, idCampanha, idJogador, idPersonagem);
     const Participacao participacao(idPersonagem, idJogador, relogio_(),
                                     StatusParticipacao::ATIVA);
-    campanhas_.atualizar(campanha->comParticipacao(participacao));
+    campanhas_.atualizar(pedido.campanha->comParticipacao(participacao));
 }
 
 void ControleCampanha::sair(int idUsuario, int idCampanha, int idPersonagem) {

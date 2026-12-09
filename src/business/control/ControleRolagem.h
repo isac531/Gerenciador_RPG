@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "../checagem/ChecagemCampanha.h"
 #include "../model/Rolagem.h"
 #include "../observer/IObservadorExclusao.h"
 #include "../repository/ICampanhaRepositorio.h"
@@ -21,7 +22,9 @@
 // consultar uma rolagem): o mestre da campanha e os jogadores com
 // participacao ativa nela. Um jogador que saiu (status SAIU) perde o acesso.
 // O historico e visivel ao grupo (visao, problema P4). Ainda nao ha sessao
-// (RF07 parcial): quem age e informado pelo ID.
+// (RF07 parcial): quem age e informado pelo ID. O acesso e conferido por uma
+// cadeia de checagens (Chain of Responsibility, ADR-0013): campanha existe ->
+// usuario existe -> mestre ou participacao ativa.
 //
 // Observer (ADR-0012): ao ser avisado de que uma campanha vai ser excluida,
 // apaga o historico dela; de que um usuario vai ser excluido, apaga as
@@ -62,15 +65,15 @@ public:
 
 private:
     void validar(const DadosRolagem& dados) const;
-    // Confere o acesso do usuario a campanha e retorna a participacao ativa
-    // dele (std::nullopt se ele for o mestre).
-    std::optional<Participacao> exigirAcesso(const Campanha& campanha, int idUsuario) const;
-    void exigirUsuario(int idUsuario) const;
+    // Percorre a cadeia de acesso e devolve o pedido com a campanha e a
+    // participacao ativa (vazia se o usuario for o mestre).
+    PedidoCampanha exigirAcesso(int idCampanha, int idUsuario) const;
 
     IRolagemRepositorio& rolagens_;
     const ICampanhaRepositorio& campanhas_;
-    const IUsuarioRepositorio& usuarios_;
     ISorteador& sorteador_;
     ControleLogin::Relogio relogio_;
     std::vector<std::unique_ptr<IRegraRolagem>> regras_;
+    std::unique_ptr<ChecagemCampanha> podeUsarRolagens_;
+    std::unique_ptr<ChecagemCampanha> usuarioExiste_;
 };
