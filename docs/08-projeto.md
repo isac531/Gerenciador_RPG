@@ -18,6 +18,7 @@ src/
 │   ├── report/               ← Template Method: GeradorRelatorioAcessos, RelatorioHtml, RelatorioPdf, EstatisticasAcesso, FormatoRelatorio
 │   ├── command/              ← Command: IComando, ComandoComResultado, InvocadorComandos e um comando por caso de uso (CriarContaComando, FazerLoginComando, ExcluirUsuarioComando, CriarPersonagemComando, CriarCampanhaComando, EntrarNaCampanhaComando, RealizarRolagemComando, DesfazerEdicaoPersonagemComando, ...)
 │   ├── sorteio/              ← ISorteador (fonte de números aleatórios injetável) e SorteadorPadrao (std::mt19937)
+│   ├── observer/             ← Observer: IObservadorExclusao (Observer) e PublicadorExclusoes (Subject) das exclusões em cascata
 │   ├── memento/              ← Memento: MementoPersonagem (Memento) e HistoricoEdicaoPersonagem (Caretaker); o Originator é o Personagem, em model/
 │   └── log/                  ← ILogger (Target do Adapter) e LoggerNulo
 └── infra/                    ← repositórios em memória e em arquivo binário, ArquivoBinario, fábricas concretas (FabricaMemoria, FabricaArquivoBinario), EscolhaFabrica e LogCAdapter
@@ -29,7 +30,107 @@ test/                         ← um teste por cenário das regras (make test)
 
 ## 2. Diagrama de classes de projeto
 
-### Estado atual: Sprint 6 (S6.2) — Rolagem e participação
+### Estado atual: Sprint 6 (S6.3) — Padrões extras
+
+O projeto final pede **mais três padrões de projeto** ainda não pedidos nas sprints anteriores, aplicados a problemas reais do sistema. Cada um tem um ADR e uma subseção abaixo.
+
+#### a) Observer nas exclusões em cascata ([ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md))
+
+**Problema:** `ExcluirUsuarioComando` conhecia quatro controles, `ExcluirPersonagemComando` conhecia o de campanhas e `ExcluirCampanhaComando` o de rolagens. Cada entidade nova mexeu nesses três comandos, nos construtores e nos testes.
+
+**Solução:** quem exclui avisa o `PublicadorExclusoes` antes de remover; quem depende da entidade se inscreve e reage.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class IObservadorExclusao {
+        <<interface, Observer>>
+        +aoExcluirUsuario(idUsuario)
+        +aoExcluirPersonagem(idPersonagem)
+        +aoExcluirCampanha(idCampanha)
+    }
+    class PublicadorExclusoes {
+        <<Subject>>
+        -observadores_ vector~IObservadorExclusao*~
+        +inscrever(observador)
+        +cancelarInscricao(observador)
+        +avisarExclusaoUsuario(id)
+        +avisarExclusaoPersonagem(id)
+        +avisarExclusaoCampanha(id)
+    }
+    class ControleUsuarios {
+        +excluirConta(id) bool
+    }
+    class ControlePersonagem {
+        <<ConcreteObserver>>
+        +excluir(id) bool
+        +aoExcluirUsuario(idUsuario)
+    }
+    class ControleCampanha {
+        <<ConcreteObserver>>
+        +excluir(idUsuario, idCampanha) bool
+        +aoExcluirUsuario(idUsuario)
+        +aoExcluirPersonagem(idPersonagem)
+    }
+    class ControleRolagem {
+        <<ConcreteObserver>>
+        +aoExcluirUsuario(idUsuario)
+        +aoExcluirCampanha(idCampanha)
+    }
+    class FacadeSingletonController {
+        <<Facade + Singleton>>
+        -inscreverObservadoresDeExclusao()
+    }
+    class ExcluirUsuarioComando
+    class ExcluirPersonagemComando
+    class ExcluirCampanhaComando
+
+    PublicadorExclusoes o--> "*" IObservadorExclusao : avisa
+    IObservadorExclusao <|.. ControlePersonagem
+    IObservadorExclusao <|.. ControleCampanha
+    IObservadorExclusao <|.. ControleRolagem
+    ControleUsuarios --> PublicadorExclusoes : avisa antes de remover
+    ControlePersonagem --> PublicadorExclusoes : avisa antes de remover
+    ControleCampanha --> PublicadorExclusoes : avisa antes de remover
+    FacadeSingletonController --> PublicadorExclusoes : cria e inscreve
+    ExcluirUsuarioComando --> ControleUsuarios
+    ExcluirPersonagemComando --> ControlePersonagem
+    ExcluirCampanhaComando --> ControleCampanha
+```
+
+```mermaid
+sequenceDiagram
+    participant C as ExcluirUsuarioComando
+    participant U as ControleUsuarios
+    participant P as PublicadorExclusoes
+    participant CP as ControlePersonagem
+    participant CC as ControleCampanha
+    participant CR as ControleRolagem
+
+    C->>U: excluirConta(id)
+    U->>U: o usuário existe?
+    U->>P: avisarExclusaoUsuario(id)
+    P->>CP: aoExcluirUsuario(id)
+    loop cada personagem do usuário
+        CP->>P: avisarExclusaoPersonagem(idPersonagem)
+        P->>CC: aoExcluirPersonagem: tira a participação
+        CP->>CP: remove o personagem
+    end
+    P->>CC: aoExcluirUsuario(id)
+    loop cada campanha que ele conduz
+        CC->>P: avisarExclusaoCampanha(idCampanha)
+        P->>CR: aoExcluirCampanha: apaga o histórico
+        CC->>CC: remove a campanha
+    end
+    P->>CR: aoExcluirUsuario(id): apaga as rolagens dele
+    U->>U: remove o usuário
+    C->>C: log "Usuario excluido"
+```
+
+**Mudança de contrato:** `ControleUsuarios`, `ControlePersonagem` e `ControleCampanha` recebem o `PublicadorExclusoes` no construtor; os três comandos de exclusão recebem só o próprio controle.
+
+### Sprint 6 (S6.2) — Rolagem e participação
 
 A Sprint 6 continua com a **Rolagem** e a evolução da **Participação**, sem padrão novo: Repository, Abstract Factory, Strategy, Command e Facade já adotados. As decisões (histórico em repositório próprio, `Participacao` como classe dentro da `Campanha`, acesso por participação ativa e sorteio injetável) estão no [ADR-0011](07-arquitetura/adr/0011-rolagem-participacao-e-sorteio.md). O diagrama de classes da campanha está na seção S6.1, logo abaixo.
 
@@ -1438,7 +1539,7 @@ Nos cinco arquivos, a gravação é feita num arquivo temporário (`.tmp`) que d
 | Princípio | Onde aparece |
 |---|---|
 | **S** Responsabilidade única | Um controle por grupo de casos de uso (`ControleCriarConta` UC01, `ControleUsuarios` UC03/UC04, `ControlePersonagem` UC07/UC12–UC14, `ControleCampanha` UC05/UC09/UC18–UC21); a fachada só monta o comando do caso de uso e o entrega ao invocador, e cada caso de uso é um comando (a coordenação entre controles fica no comando); cada regra de validação é uma classe; a E/S binária fica em `ArquivoBinario`; a leitura do teclado fica em `ui/Console`; calcular estatísticas (`ControleRelatorioAcessos`) é separado de formatar o relatório (`GeradorRelatorioAcessos`); guardar a ficha anterior (`MementoPersonagem`) é separado de decidir quando guardá-la e descartá-la (`HistoricoEdicaoPersonagem`) |
-| **O** Aberto/fechado | Nova regra = nova classe que implementa `IRegraValidacao`, `IRegraFicha` ou `IRegraCampanha`; novo armazenamento = nova subclasse de `FabricaRepositorio`; novo formato de relatório = nova subclasse de `GeradorRelatorioAcessos`; nova biblioteca de log = novo adaptador de `ILogger`; novo caso de uso = novo comando, sem alterar os existentes, como o desfazer da S5.2 (NF-MAN-01, NF-MAN-02) |
+| **O** Aberto/fechado | Nova regra = nova classe que implementa `IRegraValidacao`, `IRegraFicha` ou `IRegraCampanha`; novo armazenamento = nova subclasse de `FabricaRepositorio`; novo formato de relatório = nova subclasse de `GeradorRelatorioAcessos`; nova biblioteca de log = novo adaptador de `ILogger`; novo caso de uso = novo comando, sem alterar os existentes, como o desfazer da S5.2 (NF-MAN-01, NF-MAN-02); entidade nova que depende de outra = novo observador de `IObservadorExclusao` inscrito na fachada, sem alterar os comandos de exclusão (S6.3) |
 | **L** Substituição de Liskov | Os repositórios em memória e em arquivo cumprem o mesmo contrato; `RepositorioPersonagemArquivoBinario` e `RepositorioCampanhaArquivoBinario` estendem a versão em memória sem mudar o comportamento esperado, só acrescentando a gravação |
 | **I** Segregação de interfaces | `IRegraValidacao`, `IRegraFicha` e `IRegraCampanha` têm um único método; a regra de ficha não depende de `Usuario`; um repositório por entidade (`ICampanhaRepositorio` guarda a campanha e suas participações), e `IAcessoRepositorio` só tem as operações que o histórico precisa (sem alterar nem remover) |
 | **D** Inversão de dependência | Os controles dependem das interfaces de repositório, recebidas no construtor; a `ui` depende da fachada recebida no construtor; a fachada e os comandos dependem de `ILogger`, não da biblioteca de log, e os comandos recebem os controles por referência; só `main.cpp` conhece as classes concretas de `infra` |
@@ -1458,10 +1559,11 @@ Nos cinco arquivos, a gravação é feita num arquivo temporário (`.tmp`) que d
 | Null Object | S4 | LoggerNulo (implementa ILogger sem fazer nada) | A fachada funciona sem logger definido (testes) sem espalhar `if (logger != nullptr)` | [ADR-0006](07-arquitetura/adr/0006-adapter-log.md) |
 | Command | S5, S6 | IComando (Command), ComandoComResultado e os 22 comandos de `business/command` (12 até a S5, 7 de campanha e 3 de rolagem na S6), como CriarContaComando, FazerLoginComando e EntrarNaCampanhaComando (ConcreteCommand), InvocadorComandos (Invoker), ControleCriarConta, ControleLogin, ControleUsuarios, ControlePersonagem, ControleCampanha, ControleRolagem e ControleRelatorioAcessos (Receiver), FacadeSingletonController (Client) | Tirar da fachada a lógica, o log e o tratamento de falha de cada caso de uso: ela só monta o comando e o invocador o executa; caso de uso novo = comando novo, como o `DesfazerEdicaoPersonagemComando` do desfazer (S5.2) | [ADR-0008](07-arquitetura/adr/0008-fachada-command.md) |
 | Memento | S5 | Personagem (Originator: `criarMemento()` e `restaurar()`), MementoPersonagem (Memento, estado privado lido só pelo Personagem), HistoricoEdicaoPersonagem (Caretaker, guarda só a última edição); EditarPersonagemComando guarda o memento e DesfazerEdicaoPersonagemComando o usa | Desfazer a última edição da ficha (RF15) sem que a fachada, os comandos ou a `ui` conheçam o estado guardado, e sem mudar o repositório | [ADR-0009](07-arquitetura/adr/0009-memento-desfazer-edicao.md) |
+| Observer | S6 | IObservadorExclusao (Observer), PublicadorExclusoes (Subject), ControlePersonagem, ControleCampanha e ControleRolagem (ConcreteObserver), ControleUsuarios, ControlePersonagem e ControleCampanha (avisam antes de remover), FacadeSingletonController (cria o publicador e inscreve os observadores) | Exclusões em cascata (usuário → personagens, campanhas, rolagens; personagem → participações; campanha → rolagens) sem que os comandos de exclusão conheçam os outros controles; entidade dependente nova = nova inscrição (NF-CON-01, NF-MAN-01) | [ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md) |
 
 ## 5. Rastreabilidade requisito → código → teste
 
-Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.cpp`, `test/testes_fabrica.cpp`, `test/testes_acesso.cpp`, `test/testes_login.cpp`, `test/testes_log.cpp`, `test/testes_relatorio.cpp`, `test/testes_comando.cpp`, `test/testes_memento.cpp`, `test/testes_desfazer.cpp`, `test/testes_campanha.cpp` e `test/testes_rolagem.cpp` (`cd src && make test`).
+Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.cpp`, `test/testes_fabrica.cpp`, `test/testes_acesso.cpp`, `test/testes_login.cpp`, `test/testes_log.cpp`, `test/testes_relatorio.cpp`, `test/testes_comando.cpp`, `test/testes_memento.cpp`, `test/testes_desfazer.cpp`, `test/testes_campanha.cpp`, `test/testes_rolagem.cpp` e `test/testes_observer.cpp` (`cd src && make test`).
 
 | Requisito | Classes | Testes | Situação |
 |---|---|---|---|
@@ -1497,7 +1599,8 @@ Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.
 | S5.2 Memento | ver RF15 | ver RF15 | Implementado |
 | S6.1 Campanha | Campanha, ControleCampanha, repositórios de campanha, 7 comandos, MenuCampanhas (ADR-0010) | ver RF16 a RF21; log: fachada_deve_registrar_no_log_os_eventos_de_campanha, fachada_deve_registrar_aviso_quando_a_campanha_e_recusada | Implementado |
 | S6.2 Rolagem e participação | Rolagem, ControleRolagem, Participacao (classe), repositórios de rolagem, ISorteador, 3 comandos, MenuRolagens (ADR-0011) | ver RF22 a RF25 | Implementado |
-| NF-MAN-03 Testes automatizados | test/ | 223 testes | Implementado |
+| S6.3a Observer nas exclusões em cascata | IObservadorExclusao, PublicadorExclusoes, ControleUsuarios, ControlePersonagem, ControleCampanha, ControleRolagem, os comandos de exclusão (ADR-0012) | `test/testes_observer.cpp` (12 testes), como publicador_deve_avisar_os_observadores_na_ordem_de_inscricao, excluir_usuario_deve_avisar_antes_de_remover_e_em_cascata, falha_ao_apagar_dependente_deve_manter_o_usuario e nova_entidade_dependente_so_precisa_se_inscrever_para_ser_apagada_em_cascata; os testes de cascata de RF06, RF11 e RF19 passam sem alteração | Implementado |
+| NF-MAN-03 Testes automatizados | test/ | 235 testes | Implementado |
 | NF-CON-01, NF-CON-02, NF-CON-03 | ArquivoBinario, repositórios em arquivo, FalhaArmazenamentoException | arquivo_binario_truncado_deve_lancar_falha_armazenamento, arquivo_binario_corrompido_deve_lancar_falha_armazenamento, arquivo_de_personagens_corrompido_deve_lancar_falha_armazenamento | Implementado |
 | NF-DES-01 Tempo de listagem e carga | RepositorioArquivoBinario | medição manual em 14/10/2026: carga de 10.000 usuários em ~11 ms e listagem em ~5 ms | Atendido |
 | NF-USA-01, NF-USA-03 | MenuPrincipal, Excecoes.h | — (verificado executando o programa) | Implementado |

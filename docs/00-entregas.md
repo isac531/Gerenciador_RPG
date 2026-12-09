@@ -135,3 +135,8 @@ Cada data é uma **release**: PR de `develop` → `main` com a tag indicada (ver
 - [x] Testes: `test/testes_rolagem.cpp` (59 testes novos; 223 no total, todos passando), com sorteio controlado
 - [x] Documentação: casos de uso UC08 (detalhado), UC22 e UC23, telas TL09 e TL10, análise §7.5, [ADR-0011](07-arquitetura/adr/0011-rolagem-participacao-e-sorteio.md), diagramas e rastreabilidade em `08-projeto.md`
 
+### Padrões extras do projeto final (acréscimo da equipe)
+
+> Seção acrescentada pela equipe. O texto do professor acima não foi alterado.
+
+- [x] **Observer** nas exclusões em cascata: `IObservadorExclusao`, `PublicadorExclusoes`; os comandos de exclusão deixam de conhecer os outros controles ([ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md), `test/testes_observer.cpp`, 12 testes; 235 no total)
