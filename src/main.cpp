@@ -20,7 +20,7 @@ Repositorios montarRepositorios(TipoArmazenamento tipo, ILogger& logger) {
 
     try {
         auto repositorios = escolherFabrica(TipoArmazenamento::ARQUIVO_BINARIO)->criarRepositorios();
-        std::cout << "Usando arquivos binarios usuarios.dat, personagens.dat e acessos.dat.\n";
+        std::cout << "Usando arquivos binarios usuarios.dat, personagens.dat, acessos.dat, campanhas.dat e rolagens.dat.\n";
         logger.info("Armazenamento escolhido: arquivo binario");
         return repositorios;
     } catch (const FalhaArmazenamentoException& e) {
@@ -48,7 +48,8 @@ int main() {
     const Repositorios repositorios = montarRepositorios(*tipo, logger);
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
     fachada.inicializar(*repositorios.usuarios, *repositorios.personagens,
-                        *repositorios.acessos);
+                        *repositorios.acessos, *repositorios.campanhas,
+                        *repositorios.rolagens);
     fachada.definirLogger(logger);
 
     MenuPrincipal(fachada).executar();

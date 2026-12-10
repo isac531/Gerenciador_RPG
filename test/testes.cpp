@@ -20,8 +20,9 @@ const std::string kSenhaValida = "Senha@123";
 // Repositorio em memoria com os dois controles ligados a ele.
 struct Cenario {
     RepositorioMemoria repositorio;
+    PublicadorExclusoes exclusoes;
     ControleCriarConta criacao{repositorio};
-    ControleUsuarios usuarios{repositorio};
+    ControleUsuarios usuarios{repositorio, exclusoes};
 };
 
 std::unique_ptr<Cenario> novoControle() {

@@ -1,0 +1,12 @@
+C4Context
+    title Nível 1 · Contexto do sistema Gerenciador de RPG
+    Person(visitante, "Visitante", "Pessoa sem conta; só cria uma conta")
+    Person(mestre, "Mestre", "Conduz campanhas, abre o Escudo do Mestre, rola dados")
+    Person(jogador, "Jogador", "Cria personagens, entra em campanhas, rola dados")
+    System(rpg, "Gerenciador de RPG", "Aplicação de console C++17: usuários, personagens, campanhas, rolagens, relatórios de acesso")
+    System_Ext(disco, "Sistema de arquivos local", "Arquivos .dat, rpg.log e relatórios HTML/PDF")
+    Rel(visitante, rpg, "Cria conta")
+    Rel(mestre, rpg, "Usa pelo console")
+    Rel(jogador, rpg, "Usa pelo console")
+    Rel(rpg, disco, "Lê e grava")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

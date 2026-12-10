@@ -8,6 +8,7 @@
 #include "../business/exception/Excecoes.h"
 #include "../business/model/Papel.h"
 #include "Console.h"
+#include "MenuCampanhas.h"
 #include "MenuPersonagens.h"
 
 using console::lerInteiro;
@@ -18,7 +19,7 @@ std::optional<TipoArmazenamento> MenuPrincipal::escolherArmazenamento() {
         int opcao;
         if (!lerInteiro("Escolha o armazenamento:\n"
                         "1. Memoria (RAM)\n"
-                        "2. Arquivo binario (usuarios.dat, personagens.dat e acessos.dat)\n"
+                        "2. Arquivo binario (usuarios.dat, personagens.dat, acessos.dat, campanhas.dat e rolagens.dat)\n"
                         "Opcao: ",
                         opcao)) {
             if (!std::cin) {
@@ -49,6 +50,7 @@ void MenuPrincipal::executar() {
                      "5. Quantidade de entidades cadastradas\n"
                      "6. Entrar (login)\n"
                      "7. Relatorio de acessos (HTML ou PDF)\n"
+                     "8. Campanhas\n"
                      "0. Sair\n";
 
         int opcao;
@@ -81,6 +83,9 @@ void MenuPrincipal::executar() {
             break;
         case 7:
             if (!gerarRelatorioAcessos()) return;
+            break;
+        case 8:
+            if (!MenuCampanhas(fachada_).executar()) return;
             break;
         case 0:
             return;
@@ -128,7 +133,7 @@ bool MenuPrincipal::excluirUsuario() {
 
     try {
         if (fachada_.excluirUsuario(id)) {
-            std::cout << "Usuario e seus personagens excluidos com sucesso.\n";
+            std::cout << "Usuario, seus personagens e suas campanhas excluidos com sucesso.\n";
         } else {
             std::cout << "Usuario nao encontrado.\n";
         }
@@ -202,5 +207,7 @@ void MenuPrincipal::listarUsuarios() const {
 void MenuPrincipal::exibirQuantidadeEntidades() const {
     std::cout << "Entidades cadastradas: " << fachada_.obterQuantidadeEntidades()
               << " (usuarios: " << fachada_.obterQuantidadeUsuarios()
-              << ", personagens: " << fachada_.obterQuantidadePersonagens() << ")\n";
+              << ", personagens: " << fachada_.obterQuantidadePersonagens()
+              << ", campanhas: " << fachada_.obterQuantidadeCampanhas()
+              << ", rolagens: " << fachada_.obterQuantidadeRolagens() << ")\n";
 }

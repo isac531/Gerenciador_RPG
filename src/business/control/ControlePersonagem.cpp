@@ -5,8 +5,9 @@
 
 // Para criar uma nova regra da ficha: implemente IRegraFicha e registre aqui.
 ControlePersonagem::ControlePersonagem(IPersonagemRepositorio& personagens,
-                                       const IUsuarioRepositorio& usuarios)
-    : personagens_(personagens), usuarios_(usuarios) {
+                                       const IUsuarioRepositorio& usuarios,
+                                       const PublicadorExclusoes& exclusoes)
+    : personagens_(personagens), usuarios_(usuarios), exclusoes_(exclusoes) {
     regrasFicha_.push_back(std::make_unique<NomePersonagemRegra>());
     regrasFicha_.push_back(std::make_unique<NivelRegra>());
     regrasFicha_.push_back(std::make_unique<PontosDeVidaRegra>());
@@ -48,17 +49,25 @@ std::optional<Personagem> ControlePersonagem::restaurar(const MementoPersonagem&
 }
 
 bool ControlePersonagem::excluir(int id) {
+    if (!personagens_.buscar(id)) {
+        return false;
+    }
+    exclusoes_.avisarExclusaoPersonagem(id);
     return personagens_.remover(id);
 }
 
 std::size_t ControlePersonagem::excluirDoDono(int idDono) {
     std::size_t excluidos = 0;
     for (const Personagem& personagem : personagens_.listarTodos()) {
-        if (personagem.getIdDono() == idDono && personagens_.remover(personagem.getId())) {
+        if (personagem.getIdDono() == idDono && excluir(personagem.getId())) {
             ++excluidos;
         }
     }
     return excluidos;
+}
+
+void ControlePersonagem::aoExcluirUsuario(int idUsuario) {
+    excluirDoDono(idUsuario);
 }
 
 std::optional<Personagem> ControlePersonagem::buscar(int id) const {

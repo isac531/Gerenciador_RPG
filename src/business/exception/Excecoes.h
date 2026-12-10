@@ -114,3 +114,121 @@ public:
     explicit AtributoInvalidoException(const std::string& atributo)
         : FichaInvalidaException("O atributo " + atributo + " deve estar entre 1 e 30.") {}
 };
+
+// ---------- Excecao de permissao (PermissaoNegadaException) ----------
+// O usuario existe, mas o papel dele (ou o fato de nao ser o mestre da
+// campanha ou o dono do personagem) nao permite a operacao.
+class PermissaoNegadaException : public std::runtime_error {
+public:
+    explicit PermissaoNegadaException(const std::string& mensagem)
+        : std::runtime_error(mensagem) {}
+};
+
+// ---------- Excecoes dos dados da campanha (CampanhaInvalidaException) ----------
+class CampanhaInvalidaException : public std::runtime_error {
+public:
+    explicit CampanhaInvalidaException(const std::string& mensagem)
+        : std::runtime_error(mensagem) {}
+};
+
+class NomeCampanhaInvalidoException : public CampanhaInvalidaException {
+public:
+    NomeCampanhaInvalidoException()
+        : CampanhaInvalidaException("O nome da campanha deve ter de 1 a 40 caracteres.") {}
+};
+
+class NomeCampanhaEmUsoException : public CampanhaInvalidaException {
+public:
+    NomeCampanhaEmUsoException()
+        : CampanhaInvalidaException("O mestre ja tem uma campanha com esse nome.") {}
+};
+
+class DescricaoCampanhaInvalidaException : public CampanhaInvalidaException {
+public:
+    DescricaoCampanhaInvalidaException()
+        : CampanhaInvalidaException("A descricao da campanha deve ter no maximo 200 caracteres.") {}
+};
+
+class LimiteJogadoresInvalidoException : public CampanhaInvalidaException {
+public:
+    LimiteJogadoresInvalidoException()
+        : CampanhaInvalidaException("O limite de jogadores deve estar entre 1 e 12.") {}
+};
+
+class LimiteMenorQueParticipantesException : public CampanhaInvalidaException {
+public:
+    LimiteMenorQueParticipantesException()
+        : CampanhaInvalidaException(
+              "O limite de jogadores nao pode ser menor que o numero de jogadores na campanha.") {}
+};
+
+// ---------- Excecoes da entrada em campanha (ParticipacaoInvalidaException) ----------
+class ParticipacaoInvalidaException : public std::runtime_error {
+public:
+    explicit ParticipacaoInvalidaException(const std::string& mensagem)
+        : std::runtime_error(mensagem) {}
+};
+
+class CampanhaEncerradaException : public ParticipacaoInvalidaException {
+public:
+    CampanhaEncerradaException()
+        : ParticipacaoInvalidaException("A campanha esta encerrada e nao aceita jogadores.") {}
+};
+
+class CampanhaCheiaException : public ParticipacaoInvalidaException {
+public:
+    CampanhaCheiaException()
+        : ParticipacaoInvalidaException("A campanha ja atingiu o limite de jogadores.") {}
+};
+
+class JogadorJaParticipaException : public ParticipacaoInvalidaException {
+public:
+    JogadorJaParticipaException()
+        : ParticipacaoInvalidaException("Este jogador ja participa da campanha.") {}
+};
+
+// ---------- Excecao de participacao ausente (SemParticipacaoAtivaException) ----------
+// O usuario nao e o mestre da campanha e nao tem participacao ativa nela.
+class SemParticipacaoAtivaException : public PermissaoNegadaException {
+public:
+    SemParticipacaoAtivaException()
+        : PermissaoNegadaException(
+              "Apenas o mestre da campanha ou um jogador com participacao ativa pode usar as rolagens dela.") {}
+};
+
+// ---------- Excecoes dos dados da rolagem (RolagemInvalidaException) ----------
+class RolagemInvalidaException : public std::runtime_error {
+public:
+    explicit RolagemInvalidaException(const std::string& mensagem)
+        : std::runtime_error(mensagem) {}
+};
+
+class ExpressaoRolagemInvalidaException : public RolagemInvalidaException {
+public:
+    ExpressaoRolagemInvalidaException()
+        : RolagemInvalidaException("Expressao invalida. Use NdX+M, por exemplo 2d6+3.") {}
+};
+
+class QuantidadeDadosInvalidaException : public RolagemInvalidaException {
+public:
+    QuantidadeDadosInvalidaException()
+        : RolagemInvalidaException("A quantidade de dados deve estar entre 1 e 20.") {}
+};
+
+class TipoDadoInvalidoException : public RolagemInvalidaException {
+public:
+    TipoDadoInvalidoException()
+        : RolagemInvalidaException("O dado deve ser D4, D6, D8, D10, D12, D20 ou D100.") {}
+};
+
+class ModificadorRolagemInvalidoException : public RolagemInvalidaException {
+public:
+    ModificadorRolagemInvalidoException()
+        : RolagemInvalidaException("O modificador deve estar entre -100 e +100.") {}
+};
+
+class MotivoRolagemInvalidoException : public RolagemInvalidaException {
+public:
+    MotivoRolagemInvalidoException()
+        : RolagemInvalidaException("O motivo da rolagem deve ter no maximo 100 caracteres.") {}
+};

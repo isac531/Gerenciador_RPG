@@ -7,6 +7,8 @@
 #include "../src/business/report/RelatorioHtml.h"
 #include "../src/business/report/RelatorioPdf.h"
 #include "../src/infra/RepositorioAcessoMemoria.h"
+#include "../src/infra/RepositorioCampanhaMemoria.h"
+#include "../src/infra/RepositorioRolagemMemoria.h"
 #include "../src/infra/RepositorioMemoria.h"
 #include "../src/infra/RepositorioPersonagemMemoria.h"
 #include "TestRunner.h"
@@ -175,8 +177,10 @@ TESTE(fachada_deve_gerar_relatorio_no_formato_pedido) {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioAcessoMemoria acessos;
+    RepositorioCampanhaMemoria campanhas;
+    RepositorioRolagemMemoria rolagens;
     FacadeSingletonController& fachada = FacadeSingletonController::getInstancia();
-    fachada.inicializar(usuarios, personagens, acessos);
+    fachada.inicializar(usuarios, personagens, acessos, campanhas, rolagens);
     VERIFICAR(fachada.gerarRelatorioAcessos(FormatoRelatorio::HTML).extensao == "html");
     VERIFICAR(fachada.gerarRelatorioAcessos(FormatoRelatorio::PDF).extensao == "pdf");
     VERIFICAR(formatoDeCodigo(2) == FormatoRelatorio::PDF);
