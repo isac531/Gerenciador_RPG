@@ -48,13 +48,14 @@ As senhas são gravadas sem criptografia no arquivo; não use senhas reais.
 | 2. Descrição geral | [`docs/01-visao.md`](docs/01-visao.md) §2 |
 | 3. Glossário | [`docs/02-glossario.md`](docs/02-glossario.md) |
 | 4. Elicitação de requisitos | [`docs/03-elicitacao.md`](docs/03-elicitacao.md) + [`docs/03-elicitacao/anexos/`](docs/03-elicitacao/anexos/) |
-| 5.1 Requisitos funcionais | [`openspec/specs/usuarios/spec.md`](openspec/specs/usuarios/spec.md) (RF01–RF07), [`openspec/specs/personagens/spec.md`](openspec/specs/personagens/spec.md) (RF08–RF12 e RF15) , [`openspec/specs/campanhas/spec.md`](openspec/specs/campanhas/spec.md) (RF16–RF21) e [`openspec/specs/rolagens/spec.md`](openspec/specs/rolagens/spec.md) (RF22–RF25) |
+| 5.1 Requisitos funcionais | [`openspec/specs/usuarios/spec.md`](openspec/specs/usuarios/spec.md) (RF01–RF07), [`openspec/specs/personagens/spec.md`](openspec/specs/personagens/spec.md) (RF08–RF12 e RF15) , [`openspec/specs/campanhas/spec.md`](openspec/specs/campanhas/spec.md) (RF16–RF21 e RF26) e [`openspec/specs/rolagens/spec.md`](openspec/specs/rolagens/spec.md) (RF22–RF25) |
 | 5.2 Requisitos não funcionais | [`openspec/specs/rnf/`](openspec/specs/rnf/) (segurança, confiabilidade, manutenibilidade, usabilidade, desempenho, portabilidade) |
 | 6. Casos de uso | [`docs/04-casos-de-uso/`](docs/04-casos-de-uso/) |
 | 7. Diagrama de classes de análise | [`docs/05-analise.md`](docs/05-analise.md) |
 | 8. Descrição da interface | [`docs/06-interface/`](docs/06-interface/) |
 | 9. Arquitetura | [`docs/07-arquitetura/`](docs/07-arquitetura/) + ADRs em `adr/` |
 | Pacotes, classes de projeto e padrões | [`docs/08-projeto.md`](docs/08-projeto.md) |
+| Diagrama de classes final (C4, cor por padrão) e texto de cada padrão | [`docs/09-padroes-c4.md`](docs/09-padroes-c4.md) |
 
 ### Classificação dos requisitos não funcionais
 

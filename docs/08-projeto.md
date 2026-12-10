@@ -34,7 +34,7 @@ test/                         ← um teste por cenário das regras (make test)
 
 ### Estado atual: Sprint 6 (S6.3) — Padrões extras
 
-O projeto final pede **mais três padrões de projeto** ainda não pedidos nas sprints anteriores, aplicados a problemas reais do sistema. Cada um tem um ADR e uma subseção abaixo.
+O projeto final pede **mais três padrões de projeto** ainda não pedidos nas sprints anteriores, aplicados a problemas reais do sistema. Cada um tem um ADR e uma subseção abaixo. O diagrama de classes final no modelo C4, com uma cor por padrão, e o texto de cada padrão estão em [`09-padroes-c4.md`](09-padroes-c4.md).
 
 #### a) Observer nas exclusões em cascata ([ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md))
 

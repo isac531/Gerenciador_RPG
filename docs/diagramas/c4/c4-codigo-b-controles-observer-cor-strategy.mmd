@@ -1,0 +1,156 @@
+classDiagram
+    direction TB
+    class ControleCriarConta { <<Receiver, Strategy Context>> }
+    class ControleUsuarios {
+        <<Receiver, avisa exclusões>>
+        +excluirConta(id) bool
+    }
+    class ControlePersonagem {
+        <<Receiver, ConcreteObserver>>
+        +aoExcluirUsuario(id)
+    }
+    class ControleCampanha {
+        <<Receiver, ConcreteObserver, CoR Client>>
+        +entrar(idCampanha, idJogador, idPersonagem)
+        +aoExcluirUsuario(id)
+        +aoExcluirPersonagem(id)
+    }
+    class ControleRolagem {
+        <<Receiver, ConcreteObserver, CoR Client>>
+        +rolar(idCampanha, idUsuario, expressao, motivo) Rolagem
+        +aoExcluirUsuario(id)
+        +aoExcluirCampanha(id)
+    }
+    class IObservadorExclusao {
+        <<interface, Observer>>
+        +aoExcluirUsuario(id)
+        +aoExcluirPersonagem(id)
+        +aoExcluirCampanha(id)
+    }
+    class PublicadorExclusoes {
+        <<Subject>>
+        +inscrever(observador)
+        +avisarExclusaoUsuario(id)
+        +avisarExclusaoPersonagem(id)
+        +avisarExclusaoCampanha(id)
+    }
+    class ChecagemCampanha {
+        <<abstract, Handler>>
+        +encadear(proxima) ChecagemCampanha&
+        +verificar(pedido)
+        #checar(pedido)*
+    }
+    class PedidoCampanha { <<Request>> }
+    class CampanhaExisteChecagem { <<ConcreteHandler>> }
+    class UsuarioExisteChecagem { <<ConcreteHandler>> }
+    class PapelExigidoChecagem { <<ConcreteHandler>> }
+    class PersonagemDoUsuarioChecagem { <<ConcreteHandler>> }
+    class CampanhaComVagaChecagem { <<ConcreteHandler>> }
+    class MestreOuParticipanteChecagem { <<ConcreteHandler>> }
+    class MestreDaCampanhaChecagem { <<ConcreteHandler>> }
+    class OutrasChecagens {
+        <<ConcreteHandler>>
+        PersonagemExiste, CampanhaAtiva, AindaNaoParticipa
+    }
+    class CadeiasChecagem {
+        <<monta as cadeias>>
+        +entrarNaCampanha()$
+        +usarRolagens()$
+        +mestreDaCampanha(acao)$
+    }
+    class IEscudoMestre {
+        <<interface, Subject>>
+        +abrir(idCampanha, idUsuario)* VisaoEscudo
+    }
+    class EscudoMestre { <<RealSubject>> }
+    class EscudoMestreProtegido {
+        <<Proxy de proteção>>
+        -real_ IEscudoMestre&
+    }
+    class IRegraValidacao {
+        <<interface, Strategy>>
+        +validar(usuario)*
+    }
+    class IRegraFicha {
+        <<interface, Strategy>>
+        +validar(ficha)*
+    }
+    class IRegraCampanha {
+        <<interface, Strategy>>
+        +validar(campanha)*
+    }
+    class IRegraRolagem {
+        <<interface, Strategy>>
+        +validar(dados)*
+    }
+    class RegrasLoginESenha {
+        <<ConcreteStrategy>>
+        LoginVazio, LoginLongo, LoginComNumero, LoginUnico, SenhaTamanho, SenhaCaracteres, SenhaIgualUsuario
+    }
+    class RegrasFicha {
+        <<ConcreteStrategy>>
+        NomePersonagem, Nivel, PontosDeVida, Atributos
+    }
+    class RegrasCampanha {
+        <<ConcreteStrategy>>
+        NomeCampanha, Descricao, LimiteJogadores, NomeUnico
+    }
+    class RegrasRolagem {
+        <<ConcreteStrategy>>
+        QuantidadeDados, TipoDado, Modificador, Motivo
+    }
+    class ISorteador {
+        <<interface>>
+        +sortear(min, max)* int
+    }
+    PublicadorExclusoes o--> IObservadorExclusao
+    IObservadorExclusao <|.. ControlePersonagem
+    IObservadorExclusao <|.. ControleCampanha
+    IObservadorExclusao <|.. ControleRolagem
+    ControleUsuarios --> PublicadorExclusoes : avisa
+    ControlePersonagem --> PublicadorExclusoes : avisa
+    ControleCampanha --> PublicadorExclusoes : avisa
+    ChecagemCampanha --> ChecagemCampanha : próxima
+    ChecagemCampanha ..> PedidoCampanha
+    ChecagemCampanha <|-- CampanhaExisteChecagem
+    ChecagemCampanha <|-- UsuarioExisteChecagem
+    ChecagemCampanha <|-- PapelExigidoChecagem
+    ChecagemCampanha <|-- PersonagemDoUsuarioChecagem
+    ChecagemCampanha <|-- CampanhaComVagaChecagem
+    ChecagemCampanha <|-- MestreOuParticipanteChecagem
+    ChecagemCampanha <|-- MestreDaCampanhaChecagem
+    ChecagemCampanha <|-- OutrasChecagens
+    CadeiasChecagem ..> ChecagemCampanha : monta
+    ControleCampanha --> ChecagemCampanha
+    ControleRolagem --> ChecagemCampanha
+    IEscudoMestre <|.. EscudoMestre
+    IEscudoMestre <|.. EscudoMestreProtegido
+    EscudoMestreProtegido --> EscudoMestre : repassa
+    EscudoMestreProtegido --> ChecagemCampanha : só o mestre
+    ControleCriarConta --> IRegraValidacao
+    IRegraValidacao <|.. RegrasLoginESenha
+    ControlePersonagem --> IRegraFicha
+    IRegraFicha <|.. RegrasFicha
+    ControleCampanha --> IRegraCampanha
+    IRegraCampanha <|.. RegrasCampanha
+    ControleRolagem --> IRegraRolagem
+    IRegraRolagem <|.. RegrasRolagem
+    ControleRolagem --> ISorteador
+    cssClass "IObservadorExclusao,PublicadorExclusoes,ControlePersonagem,ControleCampanha,ControleRolagem,ControleUsuarios" observer
+    cssClass "ChecagemCampanha,PedidoCampanha,CampanhaExisteChecagem,UsuarioExisteChecagem,PapelExigidoChecagem,PersonagemDoUsuarioChecagem,CampanhaComVagaChecagem,MestreOuParticipanteChecagem,MestreDaCampanhaChecagem,OutrasChecagens,CadeiasChecagem" cor
+    cssClass "IEscudoMestre,EscudoMestre,EscudoMestreProtegido" proxy
+    cssClass "IRegraValidacao,IRegraFicha,IRegraCampanha,IRegraRolagem,RegrasLoginESenha,RegrasFicha,RegrasCampanha,RegrasRolagem,ControleCriarConta" strategy
+    cssClass "ISorteador" neutro
+    classDef facade fill:#FFD966,stroke:#C00000,stroke-width:4px,color:#000
+    classDef command fill:#F4A6A6,stroke:#8B1A1A,color:#000
+    classDef memento fill:#C9A7EB,stroke:#4B2C7A,color:#000
+    classDef observer fill:#8FD694,stroke:#1E6B28,color:#000
+    classDef cor fill:#7EC8E3,stroke:#0B5A7A,color:#000
+    classDef proxy fill:#F7B267,stroke:#8A4B00,color:#000
+    classDef strategy fill:#D9E68C,stroke:#5F6B00,color:#000
+    classDef repository fill:#B0BEC5,stroke:#37474F,color:#000
+    classDef factory fill:#F2A7D8,stroke:#86195F,color:#000
+    classDef adapter fill:#9AA8F2,stroke:#22307A,color:#000
+    classDef template fill:#D4A373,stroke:#6B4115,color:#000
+    classDef nullobj fill:#E0E0E0,stroke:#555555,stroke-dasharray:5 5,color:#000
+    classDef neutro fill:#FFFFFF,stroke:#888888,color:#000
