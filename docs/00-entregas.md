@@ -141,3 +141,5 @@ Cada data é uma **release**: PR de `develop` → `main` com a tag indicada (ver
 
 - [x] **Observer** nas exclusões em cascata: `IObservadorExclusao`, `PublicadorExclusoes`; os comandos de exclusão deixam de conhecer os outros controles ([ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md), `test/testes_observer.cpp`, 12 testes; 235 no total)
 - [x] **Chain of Responsibility** nas checagens de entrar, rolar e agir como mestre: `ChecagemCampanha`, `PedidoCampanha`, `ChecagensCampanha`, `CadeiasChecagem` ([ADR-0013](07-arquitetura/adr/0013-chain-of-responsibility-checagens.md), `test/testes_cadeia.cpp`, 12 testes; 247 no total)
+- [x] **Proxy** de proteção no Escudo do Mestre (UC06): change `escudo-do-mestre` (RF26) arquivada; `IEscudoMestre`, `EscudoMestre`, `EscudoMestreProtegido`, `AbrirEscudoMestreComando`, opção "8. Escudo do mestre" ([ADR-0014](07-arquitetura/adr/0014-proxy-escudo-do-mestre.md), `test/testes_escudo.cpp`, 11 testes; 258 no total)
+- [x] Diagrama de classes final no modelo C4, com uma cor por padrão, e o texto de cada padrão: [`09-padroes-c4.md`](09-padroes-c4.md)
