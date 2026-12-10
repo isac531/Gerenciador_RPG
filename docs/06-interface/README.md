@@ -120,7 +120,7 @@ Ficha atualizada com sucesso.
 
 ## TL06 — Menu de campanhas e listagem
 
-Relacionada a: UC05, UC09, UC18, UC19, UC20, UC21 · RF16–RF21
+Relacionada a: UC05, UC06, UC09, UC18, UC19, UC20, UC21 · RF16–RF21, RF26
 
 ```text
 Campanhas
@@ -131,6 +131,7 @@ Campanhas
 5. Entrar em campanha
 6. Sair de campanha
 7. Rolagens
+8. Escudo do mestre
 0. Voltar
 Opcao: 2
 ID: 1 | Mestre: isac | Nome: A Mina Perdida | Status: Ativa | Jogadores: 1/5
@@ -265,3 +266,27 @@ Nao foi possivel listar: Apenas o mestre da campanha ou um jogador com participa
 
 Sem rolagens, o histórico mostra `Nenhuma rolagem na campanha.`. Quando o personagem ou o usuário de uma rolagem já não existe, o nome aparece como `?`. A data e a hora são em UTC.
 
+## TL11 — Escudo do mestre
+
+Relacionada a: UC06 · RF26, NF-USA-03
+
+```text
+Opcao: 8
+ID do usuario (mestre da campanha): 1
+ID da campanha: 1
+Escudo do mestre: A Mina Perdida | Status: Ativa | Jogadores: 1/5 | Rolagens: 3
+    Thorin (jogador lia) | Nivel 3 | PV 27 | Rolagens: 2
+      FOR 16 (+3) | DES 12 (+1) | CON 14 (+2) | INT 8 (-1) | SAB 10 (+0) | CAR 13 (+1)
+
+Opcao: 8
+ID do usuario (mestre da campanha): 2
+ID da campanha: 1
+Nao foi possivel abrir o escudo: Apenas o mestre da campanha pode abrir o escudo.
+
+Opcao: 8
+ID do usuario (mestre da campanha): 1
+ID da campanha: 9
+Nao foi possivel abrir o escudo: Nao existe campanha com esse ID.
+```
+
+Sem jogadores ativos, o escudo mostra a linha da campanha e `Nenhum jogador ativo na campanha.`. Personagens que saíram da campanha não aparecem.

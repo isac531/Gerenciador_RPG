@@ -14,7 +14,7 @@
 | **Classe de dificuldade (CD)** | Valor que um teste precisa igualar ou superar para ter sucesso; definido pelo Mestre. | dificuldade, alvo | CD 12 para escalar o muro |
 | **Desfazer edição** | Voltar a ficha de um personagem ao estado anterior à última edição feita na execução atual (RF15). Só a última edição pode ser desfeita. | undo, voltar | Nível 4 → desfazer → nível 3 |
 | **Dado** | Dado de jogo identificado pela letra D e pelo número de faces. Tipos aceitos: D4, D6, D8, D10, D12, D20 e D100. | — | D20 |
-| **Escudo do Mestre** | Área do sistema visível apenas ao Mestre, com anotações, NPCs e rolagens ocultas da campanha. | painel do mestre | — |
+| **Escudo do Mestre** | Tela visível apenas ao Mestre de uma campanha, com a ficha completa de cada personagem com participação ativa (nível, pontos de vida, atributos e modificadores) e as rolagens da campanha (RF26, UC06). Jogadores não a abrem. Anotações, NPCs e rolagens ocultas ficam para versões futuras. | painel do mestre | Escudo da campanha "Phandelver": Thorin (lia), nível 3, PV 27 |
 | **Ficha** | Conjunto de dados de um personagem: nome, nível, atributos, pontos de vida e demais valores de jogo. | planilha, sheet | — |
 | **Jogador** | Papel do usuário que cria personagens e participa de campanhas. | player, participante | — |
 | **Login** | Identificador do usuário para entrar no sistema: não vazio, no máximo 12 caracteres e sem números (RF02). | nome de usuário, username, nick | `isac` |
