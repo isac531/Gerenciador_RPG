@@ -20,6 +20,7 @@ src/
 │   ├── sorteio/              ← ISorteador (fonte de números aleatórios injetável) e SorteadorPadrao (std::mt19937)
 │   ├── observer/             ← Observer: IObservadorExclusao (Observer) e PublicadorExclusoes (Subject) das exclusões em cascata
 │   ├── checagem/             ← Chain of Responsibility: ChecagemCampanha (Handler), PedidoCampanha, os elos de ChecagensCampanha e a montagem das cadeias (CadeiasChecagem)
+│   ├── escudo/               ← Proxy: IEscudoMestre (Subject), EscudoMestre (RealSubject), EscudoMestreProtegido (Proxy de proteção) e VisaoEscudo (UC06)
 │   ├── memento/              ← Memento: MementoPersonagem (Memento) e HistoricoEdicaoPersonagem (Caretaker); o Originator é o Personagem, em model/
 │   └── log/                  ← ILogger (Target do Adapter) e LoggerNulo
 └── infra/                    ← repositórios em memória e em arquivo binário, ArquivoBinario, fábricas concretas (FabricaMemoria, FabricaArquivoBinario), EscolhaFabrica e LogCAdapter
@@ -204,6 +205,95 @@ Cadeias montadas:
 | UC19, UC20 Editar e excluir campanha | campanha existe → é o mestre dela |
 
 **Mudança de contrato:** nenhuma na fachada nem nos comandos. Saem os métodos privados `exigirDoMestre`, `exigirUsuario` e `exigirAcesso(Campanha)`; as mensagens e as exceções continuam as mesmas.
+
+#### c) Proxy de proteção no Escudo do Mestre ([ADR-0014](07-arquitetura/adr/0014-proxy-escudo-do-mestre.md))
+
+**Problema:** o Escudo do Mestre (UC06, RF26) reúne a ficha completa de todos os participantes e as rolagens da campanha. Só o mestre dela pode ver; montar a visão e controlar o acesso são responsabilidades diferentes.
+
+**Solução:** o comando recebe o escudo pela interface `IEscudoMestre`; a fachada lhe entrega o `EscudoMestreProtegido`, que confere o mestre (reusando a cadeia `mestreDaCampanha` da S6.3b) e só então repassa ao `EscudoMestre` real.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class IEscudoMestre {
+        <<interface, Subject>>
+        +abrir(idCampanha, idUsuario) VisaoEscudo
+    }
+    class EscudoMestre {
+        <<RealSubject>>
+        +abrir(idCampanha, idUsuario) VisaoEscudo
+    }
+    class EscudoMestreProtegido {
+        <<Proxy>>
+        -real_ IEscudoMestre&
+        -soOMestre_ ChecagemCampanha
+        +abrir(idCampanha, idUsuario) VisaoEscudo
+    }
+    class VisaoEscudo {
+        +campanha Campanha
+        +fichas vector~FichaNoEscudo~
+        +totalRolagens
+    }
+    class FichaNoEscudo {
+        +loginJogador
+        +personagem Personagem
+        +rolagens
+    }
+    class AbrirEscudoMestreComando { <<Client, ConcreteCommand>> }
+    class FacadeSingletonController {
+        <<Facade + Singleton>>
+        +abrirEscudoMestre(idCampanha, idUsuario) VisaoEscudo
+    }
+    class ChecagemCampanha { <<Handler>> }
+    class MenuCampanhas { <<ui>> }
+    class ICampanhaRepositorio
+    class IPersonagemRepositorio
+    class IRolagemRepositorio
+    class IUsuarioRepositorio
+
+    IEscudoMestre <|.. EscudoMestre
+    IEscudoMestre <|.. EscudoMestreProtegido
+    EscudoMestreProtegido --> IEscudoMestre : repassa ao real
+    EscudoMestreProtegido --> ChecagemCampanha : campanha existe → é o mestre
+    EscudoMestre ..> VisaoEscudo : monta
+    VisaoEscudo *-- FichaNoEscudo
+    EscudoMestre --> ICampanhaRepositorio
+    EscudoMestre --> IPersonagemRepositorio
+    EscudoMestre --> IRolagemRepositorio
+    EscudoMestre --> IUsuarioRepositorio
+    AbrirEscudoMestreComando --> IEscudoMestre : só conhece a interface
+    FacadeSingletonController --> EscudoMestreProtegido : cria e entrega ao comando
+    FacadeSingletonController --> EscudoMestre : cria (privado)
+    MenuCampanhas ..> FacadeSingletonController
+```
+
+```mermaid
+sequenceDiagram
+    actor U as Usuário
+    participant F as FacadeSingletonController
+    participant C as AbrirEscudoMestreComando
+    participant P as EscudoMestreProtegido
+    participant K as Cadeia mestreDaCampanha
+    participant R as EscudoMestre
+
+    U->>F: abrirEscudoMestre(idCampanha, idUsuario)
+    F->>C: cria com o proxy e entrega ao InvocadorComandos
+    C->>P: abrir(idCampanha, idUsuario)
+    P->>K: verificar(pedido)
+    alt não é o mestre
+        K-->>P: PermissaoNegadaException
+        P-->>C: relança (o real não é chamado)
+        C->>C: log aviso "Escudo ... recusado"
+    else é o mestre
+        P->>R: abrir(idCampanha, idUsuario)
+        R-->>P: VisaoEscudo (campanha, fichas, rolagens)
+        P-->>C: VisaoEscudo
+        C->>C: log "Escudo do mestre aberto"
+    end
+```
+
+**Mudança de contrato:** a fachada ganha `abrirEscudoMestre(idCampanha, idUsuario)`; o menu de campanhas, a opção "8. Escudo do mestre".
 
 ### Sprint 6 (S6.2) — Rolagem e participação
 
@@ -1614,7 +1704,7 @@ Nos cinco arquivos, a gravação é feita num arquivo temporário (`.tmp`) que d
 | Princípio | Onde aparece |
 |---|---|
 | **S** Responsabilidade única | Um controle por grupo de casos de uso (`ControleCriarConta` UC01, `ControleUsuarios` UC03/UC04, `ControlePersonagem` UC07/UC12–UC14, `ControleCampanha` UC05/UC09/UC18–UC21); a fachada só monta o comando do caso de uso e o entrega ao invocador, e cada caso de uso é um comando (a coordenação entre controles fica no comando); cada regra de validação é uma classe; a E/S binária fica em `ArquivoBinario`; a leitura do teclado fica em `ui/Console`; calcular estatísticas (`ControleRelatorioAcessos`) é separado de formatar o relatório (`GeradorRelatorioAcessos`); guardar a ficha anterior (`MementoPersonagem`) é separado de decidir quando guardá-la e descartá-la (`HistoricoEdicaoPersonagem`) |
-| **O** Aberto/fechado | Nova regra = nova classe que implementa `IRegraValidacao`, `IRegraFicha` ou `IRegraCampanha`; novo armazenamento = nova subclasse de `FabricaRepositorio`; novo formato de relatório = nova subclasse de `GeradorRelatorioAcessos`; nova biblioteca de log = novo adaptador de `ILogger`; novo caso de uso = novo comando, sem alterar os existentes, como o desfazer da S5.2 (NF-MAN-01, NF-MAN-02); entidade nova que depende de outra = novo observador de `IObservadorExclusao` inscrito na fachada, sem alterar os comandos de exclusão (S6.3); checagem nova de campanha = novo elo de `ChecagemCampanha` e uma linha em `CadeiasChecagem` |
+| **O** Aberto/fechado | Nova regra = nova classe que implementa `IRegraValidacao`, `IRegraFicha` ou `IRegraCampanha`; novo armazenamento = nova subclasse de `FabricaRepositorio`; novo formato de relatório = nova subclasse de `GeradorRelatorioAcessos`; nova biblioteca de log = novo adaptador de `ILogger`; novo caso de uso = novo comando, sem alterar os existentes, como o desfazer da S5.2 (NF-MAN-01, NF-MAN-02); entidade nova que depende de outra = novo observador de `IObservadorExclusao` inscrito na fachada, sem alterar os comandos de exclusão (S6.3); checagem nova de campanha = novo elo de `ChecagemCampanha` e uma linha em `CadeiasChecagem`; outra regra de acesso ao escudo = outro proxy de `IEscudoMestre`, sem mexer no escudo real |
 | **L** Substituição de Liskov | Os repositórios em memória e em arquivo cumprem o mesmo contrato; `RepositorioPersonagemArquivoBinario` e `RepositorioCampanhaArquivoBinario` estendem a versão em memória sem mudar o comportamento esperado, só acrescentando a gravação |
 | **I** Segregação de interfaces | `IRegraValidacao`, `IRegraFicha` e `IRegraCampanha` têm um único método; a regra de ficha não depende de `Usuario`; um repositório por entidade (`ICampanhaRepositorio` guarda a campanha e suas participações), e `IAcessoRepositorio` só tem as operações que o histórico precisa (sem alterar nem remover) |
 | **D** Inversão de dependência | Os controles dependem das interfaces de repositório, recebidas no construtor; a `ui` depende da fachada recebida no construtor; a fachada e os comandos dependem de `ILogger`, não da biblioteca de log, e os comandos recebem os controles por referência; só `main.cpp` conhece as classes concretas de `infra` |
@@ -1636,10 +1726,11 @@ Nos cinco arquivos, a gravação é feita num arquivo temporário (`.tmp`) que d
 | Memento | S5 | Personagem (Originator: `criarMemento()` e `restaurar()`), MementoPersonagem (Memento, estado privado lido só pelo Personagem), HistoricoEdicaoPersonagem (Caretaker, guarda só a última edição); EditarPersonagemComando guarda o memento e DesfazerEdicaoPersonagemComando o usa | Desfazer a última edição da ficha (RF15) sem que a fachada, os comandos ou a `ui` conheçam o estado guardado, e sem mudar o repositório | [ADR-0009](07-arquitetura/adr/0009-memento-desfazer-edicao.md) |
 | Observer | S6 | IObservadorExclusao (Observer), PublicadorExclusoes (Subject), ControlePersonagem, ControleCampanha e ControleRolagem (ConcreteObserver), ControleUsuarios, ControlePersonagem e ControleCampanha (avisam antes de remover), FacadeSingletonController (cria o publicador e inscreve os observadores) | Exclusões em cascata (usuário → personagens, campanhas, rolagens; personagem → participações; campanha → rolagens) sem que os comandos de exclusão conheçam os outros controles; entidade dependente nova = nova inscrição (NF-CON-01, NF-MAN-01) | [ADR-0012](07-arquitetura/adr/0012-observer-exclusoes-em-cascata.md) |
 | Chain of Responsibility | S6 | ChecagemCampanha (Handler, `verificar()` não virtual repassa ao próximo), PedidoCampanha (Request), CampanhaExisteChecagem, UsuarioExisteChecagem, PapelExigidoChecagem, PersonagemExisteChecagem, PersonagemDoUsuarioChecagem, CampanhaAtivaChecagem, AindaNaoParticipaChecagem, CampanhaComVagaChecagem, MestreDaCampanhaChecagem e MestreOuParticipanteChecagem (ConcreteHandler), CadeiasChecagem (monta as cadeias), ControleCampanha e ControleRolagem (Client) | Tirar dos controles a sequência repetida de `if`s de entrar, rolar e agir como mestre; checagem nova = novo elo, sem mexer nos métodos dos controles (NF-MAN-02) | [ADR-0013](07-arquitetura/adr/0013-chain-of-responsibility-checagens.md) |
+| Proxy (de proteção) | S6 | IEscudoMestre (Subject), EscudoMestre (RealSubject), EscudoMestreProtegido (Proxy; confere o mestre com a cadeia `mestreDaCampanha`), AbrirEscudoMestreComando (Client), FacadeSingletonController (cria os dois e entrega só o proxy) | Só o mestre da campanha abre o Escudo do Mestre (RF26), sem misturar a regra de acesso com a montagem da visão; quem não é o mestre é recusado antes de qualquer ficha ser lida | [ADR-0014](07-arquitetura/adr/0014-proxy-escudo-do-mestre.md) |
 
 ## 5. Rastreabilidade requisito → código → teste
 
-Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.cpp`, `test/testes_fabrica.cpp`, `test/testes_acesso.cpp`, `test/testes_login.cpp`, `test/testes_log.cpp`, `test/testes_relatorio.cpp`, `test/testes_comando.cpp`, `test/testes_memento.cpp`, `test/testes_desfazer.cpp`, `test/testes_campanha.cpp`, `test/testes_rolagem.cpp`, `test/testes_observer.cpp` e `test/testes_cadeia.cpp` (`cd src && make test`).
+Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.cpp`, `test/testes_fabrica.cpp`, `test/testes_acesso.cpp`, `test/testes_login.cpp`, `test/testes_log.cpp`, `test/testes_relatorio.cpp`, `test/testes_comando.cpp`, `test/testes_memento.cpp`, `test/testes_desfazer.cpp`, `test/testes_campanha.cpp`, `test/testes_rolagem.cpp`, `test/testes_observer.cpp`, `test/testes_cadeia.cpp` e `test/testes_escudo.cpp` (`cd src && make test`).
 
 | Requisito | Classes | Testes | Situação |
 |---|---|---|---|
@@ -1665,6 +1756,7 @@ Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.
 | RF23 Validar a expressão e os limites da rolagem | analisarExpressao, formatarExpressao, TipoDado, IRegraRolagem e as regras de rolagem | deve_ler_expressoes_de_dados_validas, deve_recusar_expressoes_de_dados_mal_formadas, expressao_com_numeros_gigantes_deve_ser_lida_e_recusada_pelas_regras, deve_escrever_os_dados_como_expressao, tipos_de_dado_validos_sao_d4_d6_d8_d10_d12_d20_e_d100, deve_aceitar_pedido_de_rolagem_valido, deve_recusar_quantidade_de_dados_fora_de_1_a_20, deve_recusar_dado_que_nao_e_do_sistema, deve_recusar_modificador_fora_de_menos_100_a_mais_100, deve_recusar_motivo_com_101_caracteres, mensagens_das_regras_de_rolagem_devem_dizer_a_regra_violada, rolagem_com_expressao_ou_limites_invalidos_nao_deve_sortear_nem_guardar | Implementado |
 | RF24 Listar rolagens da campanha | ControleRolagem::listarDaCampanha, ListarRolagensComando, MenuRolagens | mestre_e_participante_devem_ver_o_historico_da_campanha_em_ordem, historico_deve_listar_so_as_rolagens_da_campanha_pedida, historico_de_campanha_sem_rolagens_deve_vir_vazio, quem_nao_participa_nao_deve_ver_o_historico, historico_com_campanha_ou_usuario_inexistente_deve_lancar_id_invalido, jogador_que_saiu_nao_deve_ver_o_historico_e_ao_voltar_ve_o_historico_antigo | Implementado |
 | RF25 Consultar rolagem | ControleRolagem::buscar, BuscarRolagemComando, MenuRolagens | deve_consultar_uma_rolagem_por_id_com_visibilidade_para_o_grupo, consultar_rolagem_inexistente_deve_retornar_vazio, quem_nao_participa_nao_deve_consultar_rolagem_da_campanha | Implementado |
+| RF26 Abrir o escudo do mestre | IEscudoMestre, EscudoMestre, EscudoMestreProtegido, VisaoEscudo, AbrirEscudoMestreComando, FacadeSingletonController::abrirEscudoMestre, MenuCampanhas (ADR-0014) | proxy_deve_repassar_ao_escudo_real_quando_quem_pede_e_o_mestre, proxy_deve_recusar_quem_nao_e_o_mestre_sem_abrir_o_escudo_real, proxy_com_campanha_inexistente_deve_lancar_id_invalido_sem_abrir_o_real, comando_deve_usar_o_escudo_pela_interface, escudo_deve_mostrar_a_ficha_completa_dos_participantes_ativos, escudo_deve_contar_as_rolagens_de_cada_jogador_e_o_total, escudo_de_campanha_sem_jogadores_deve_vir_sem_fichas, jogador_participante_nao_deve_abrir_o_escudo, outro_mestre_e_jogador_de_fora_nao_devem_abrir_o_escudo, escudo_de_campanha_inexistente_deve_lancar_id_invalido, fachada_deve_registrar_no_log_o_escudo_aberto_e_o_recusado | Implementado |
 | RF07 Autenticar | ControleLogin, IUsuarioRepositorio::buscarPorLogin, Usuario::fazerLogin, MenuPrincipal | deve_autenticar_com_login_e_senha_corretos, deve_recusar_senha_incorreta_sem_indicar_o_campo, deve_recusar_login_inexistente_com_a_mesma_mensagem | Parcial: autentica e informa o papel; menus por papel ficam para quando houver funções exclusivas |
 | RF13 Registrar acessos | RegistroAcesso, ControleLogin, IAcessoRepositorio e repositórios de acesso | login_aceito_deve_ser_registrado_como_sucesso, login_recusado_deve_ser_registrado_como_falha, fachada_deve_fazer_login_e_registrar_o_acesso, repositorio_acesso_memoria_deve_atribuir_ids_em_sequencia, repositorio_acesso_deve_listar_por_login, repositorio_acesso_binario_deve_persistir_entre_instancias, arquivo_de_acessos_corrompido_deve_lancar_falha_armazenamento | Implementado |
 | RF14 Relatório de acessos | ControleRelatorioAcessos, EstatisticasAcesso, GeradorRelatorioAcessos, RelatorioHtml, RelatorioPdf, MenuPrincipal | estatisticas_devem_contar_tentativas_aceitas_e_recusadas, estatisticas_devem_listar_todos_os_usuarios_com_seus_acessos, estatisticas_sem_acessos_devem_ficar_zeradas, template_method_deve_chamar_os_passos_sempre_na_mesma_ordem, relatorio_html_deve_conter_resumo_e_tabela_por_usuario, relatorio_html_deve_escapar_caracteres_especiais, relatorio_pdf_deve_ser_um_pdf_valido_com_os_dados, relatorio_pdf_com_muitos_usuarios_deve_quebrar_em_paginas, fachada_deve_gerar_relatorio_no_formato_pedido | Implementado |
@@ -1677,7 +1769,8 @@ Testes em `test/testes.cpp`, `test/testes_personagem.cpp`, `test/testes_fachada.
 | S6.2 Rolagem e participação | Rolagem, ControleRolagem, Participacao (classe), repositórios de rolagem, ISorteador, 3 comandos, MenuRolagens (ADR-0011) | ver RF22 a RF25 | Implementado |
 | S6.3a Observer nas exclusões em cascata | IObservadorExclusao, PublicadorExclusoes, ControleUsuarios, ControlePersonagem, ControleCampanha, ControleRolagem, os comandos de exclusão (ADR-0012) | `test/testes_observer.cpp` (12 testes), como publicador_deve_avisar_os_observadores_na_ordem_de_inscricao, excluir_usuario_deve_avisar_antes_de_remover_e_em_cascata, falha_ao_apagar_dependente_deve_manter_o_usuario e nova_entidade_dependente_so_precisa_se_inscrever_para_ser_apagada_em_cascata; os testes de cascata de RF06, RF11 e RF19 passam sem alteração | Implementado |
 | S6.3b Chain of Responsibility nas checagens | ChecagemCampanha, PedidoCampanha, ChecagensCampanha, CadeiasChecagem, ControleCampanha, ControleRolagem (ADR-0013) | `test/testes_cadeia.cpp` (12 testes), como cadeia_deve_parar_no_primeiro_elo_que_recusa, cadeia_de_entrar_deve_mostrar_a_primeira_regra_violada e cadeia_de_rolagens_deve_achar_a_participacao_do_jogador_e_nenhuma_do_mestre; os testes de RF18 a RF25 passam sem alteração | Implementado |
-| NF-MAN-03 Testes automatizados | test/ | 247 testes | Implementado |
+| S6.3c Proxy no Escudo do Mestre | ver RF26 | `test/testes_escudo.cpp` (11 testes) | Implementado |
+| NF-MAN-03 Testes automatizados | test/ | 258 testes | Implementado |
 | NF-CON-01, NF-CON-02, NF-CON-03 | ArquivoBinario, repositórios em arquivo, FalhaArmazenamentoException | arquivo_binario_truncado_deve_lancar_falha_armazenamento, arquivo_binario_corrompido_deve_lancar_falha_armazenamento, arquivo_de_personagens_corrompido_deve_lancar_falha_armazenamento | Implementado |
 | NF-DES-01 Tempo de listagem e carga | RepositorioArquivoBinario | medição manual em 14/10/2026: carga de 10.000 usuários em ~11 ms e listagem em ~5 ms | Atendido |
 | NF-USA-01, NF-USA-03 | MenuPrincipal, Excecoes.h | — (verificado executando o programa) | Implementado |

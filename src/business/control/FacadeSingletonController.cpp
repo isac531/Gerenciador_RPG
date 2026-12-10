@@ -4,6 +4,7 @@
 #include <string>
 #include <utility>
 
+#include "../command/AbrirEscudoMestreComando.h"
 #include "../command/BuscarCampanhaComando.h"
 #include "../command/BuscarPersonagemComando.h"
 #include "../command/BuscarRolagemComando.h"
@@ -67,6 +68,8 @@ void FacadeSingletonController::inicializar(IUsuarioRepositorio& usuarios,
                                                          relogio);
     inscreverObservadoresDeExclusao();
     controleRelatorio_ = std::make_unique<ControleRelatorioAcessos>(usuarios, acessos, relogio);
+    escudoReal_ = std::make_unique<EscudoMestre>(campanhas, usuarios, personagens, rolagens);
+    escudo_ = std::make_unique<EscudoMestreProtegido>(*escudoReal_, campanhas);
     controleLogin_ = std::make_unique<ControleLogin>(usuarios, acessos, std::move(relogio));
     logger_ = nullptr;
     historicoEdicao_.descartar();
@@ -107,6 +110,10 @@ ControleLogin& FacadeSingletonController::controleLogin() const {
 
 ControleRelatorioAcessos& FacadeSingletonController::controleRelatorio() const {
     return exigirInicializado(controleRelatorio_);
+}
+
+const IEscudoMestre& FacadeSingletonController::escudo() const {
+    return exigirInicializado(escudo_);
 }
 
 void FacadeSingletonController::definirLogger(ILogger& logger) {
@@ -243,6 +250,12 @@ std::vector<Rolagem> FacadeSingletonController::listarRolagens(int idCampanha,
 
 std::optional<Rolagem> FacadeSingletonController::buscarRolagem(int id, int idUsuario) const {
     BuscarRolagemComando comando(controleRolagem(), id, idUsuario);
+    invocador_.executar(comando, logger());
+    return comando.resultado();
+}
+
+VisaoEscudo FacadeSingletonController::abrirEscudoMestre(int idCampanha, int idUsuario) const {
+    AbrirEscudoMestreComando comando(escudo(), idCampanha, idUsuario, logger());
     invocador_.executar(comando, logger());
     return comando.resultado();
 }

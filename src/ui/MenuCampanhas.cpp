@@ -57,6 +57,37 @@ void exibir(const Campanha& campanha, const std::string& loginMestre,
     }
 }
 
+std::string comSinal(int valor) {
+    return (valor >= 0 ? "+" : "") + std::to_string(valor);
+}
+
+std::string atributo(const char* sigla, int valor) {
+    return std::string(sigla) + " " + std::to_string(valor) + " (" +
+           comSinal(calcularModificador(valor)) + ")";
+}
+
+void exibir(const VisaoEscudo& visao) {
+    const Campanha& campanha = visao.campanha;
+    std::cout << "Escudo do mestre: " << campanha.getNome()
+              << " | Status: " << statusCampanhaParaTexto(campanha.getStatus())
+              << " | Jogadores: " << campanha.quantidadeJogadoresAtivos() << '/'
+              << campanha.getLimiteJogadores() << " | Rolagens: " << visao.totalRolagens << '\n';
+    if (visao.fichas.empty()) {
+        std::cout << "    Nenhum jogador ativo na campanha.\n";
+    }
+    for (const FichaNoEscudo& ficha : visao.fichas) {
+        const Ficha& dados = ficha.personagem.getFicha();
+        const Atributos& a = dados.atributos;
+        std::cout << "    " << dados.nome << " (jogador " << ficha.loginJogador << ") | Nivel "
+                  << dados.nivel << " | PV " << dados.pontosDeVida
+                  << " | Rolagens: " << ficha.rolagens << "\n      "
+                  << atributo("FOR", a.forca) << " | " << atributo("DES", a.destreza) << " | "
+                  << atributo("CON", a.constituicao) << " | " << atributo("INT", a.inteligencia)
+                  << " | " << atributo("SAB", a.sabedoria) << " | " << atributo("CAR", a.carisma)
+                  << '\n';
+    }
+}
+
 }  // namespace
 
 MenuCampanhas::MenuCampanhas(FacadeSingletonController& fachada) : fachada_(fachada) {}
@@ -71,6 +102,7 @@ bool MenuCampanhas::executar() {
                      "5. Entrar em campanha\n"
                      "6. Sair de campanha\n"
                      "7. Rolagens\n"
+                     "8. Escudo do mestre\n"
                      "0. Voltar\n";
 
         int opcao;
@@ -100,6 +132,9 @@ bool MenuCampanhas::executar() {
             break;
         case 7:
             if (!MenuRolagens(fachada_).executar()) return false;
+            break;
+        case 8:
+            if (!abrirEscudo()) return false;
             break;
         case 0:
             return true;
@@ -276,4 +311,24 @@ void MenuCampanhas::listar() const {
         exibir(campanha, mestre != loginPorId.end() ? mestre->second : "?", nomePorPersonagem,
                loginPorId);
     }
+}
+
+bool MenuCampanhas::abrirEscudo() {
+    int idUsuario;
+    int idCampanha;
+    if (!lerInteiro("ID do usuario (mestre da campanha): ", idUsuario) ||
+        !lerInteiro("ID da campanha: ", idCampanha)) {
+        return avisarValorInvalido();
+    }
+
+    try {
+        exibir(fachada_.abrirEscudoMestre(idCampanha, idUsuario));
+    } catch (const IdInvalidoException& e) {
+        std::cout << "Nao foi possivel abrir o escudo: " << e.what() << '\n';
+    } catch (const PermissaoNegadaException& e) {
+        std::cout << "Nao foi possivel abrir o escudo: " << e.what() << '\n';
+    } catch (const FalhaArmazenamentoException& e) {
+        std::cout << "Falha no armazenamento: " << e.what() << '\n';
+    }
+    return true;
 }

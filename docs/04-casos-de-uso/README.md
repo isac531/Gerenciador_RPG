@@ -15,11 +15,13 @@ Dois tipos de usuário, **Mestre** e **Jogador**, especializam o ator **Usuário
 
 ## 6.2 Diagrama de casos de uso completo
 
-Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 a RF25). Os casos de uso de campanhas ainda sem requisito (UC06 e UC11) seguem na visão §2.3 e no [cronograma](../00-entregas.md). Fonte: [`img/casos-de-uso-completo.svg`](img/casos-de-uso-completo.svg). Versão original da Sprint 1: [`../diagramas/CasosDeUso-geral.pdf`](../diagramas/CasosDeUso-geral.pdf).
+Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 a RF26). O caso de uso de campanhas ainda sem requisito (UC11) segue na visão §2.3 e no [cronograma](../00-entregas.md). Fonte: [`img/casos-de-uso-completo.svg`](img/casos-de-uso-completo.svg). Versão original da Sprint 1: [`../diagramas/CasosDeUso-geral.pdf`](../diagramas/CasosDeUso-geral.pdf).
 
 ![Diagrama de casos de uso completo](img/casos-de-uso-completo.png)
 
 > Na Sprint 6 entrou a **Campanha** (RF16 a RF21). O antigo "UC05 Gerenciar campanha" foi dividido, como o UC07 na Sprint 3, em UC05 Criar campanha, UC18 Listar campanhas, UC19 Editar campanha e UC20 Excluir campanha; entrou também o UC21 Sair da campanha. O UC09 Entrar em campanha ganhou requisito (RF20) e inclui o UC10 Associar personagem, porque a entrada só acontece com um personagem do jogador. Descrições em [UC05](UC05-criar-campanha.md), [UC09](UC09-entrar-em-campanha.md), [UC19](UC19-editar-campanha.md) e [UC21](UC21-sair-da-campanha.md). A fonte PlantUML do diagrama de campanhas está em [`casos-de-uso.puml`](casos-de-uso.puml) (segundo diagrama do arquivo).
+
+> No projeto final entrou o **Escudo do Mestre** (RF26): o UC06 Usar escudo do mestre ganhou requisito e descrição. Só o mestre da campanha abre o escudo, que mostra a ficha completa dos participantes ativos e as rolagens da campanha (padrão Proxy de proteção, ADR-0014). Descrição em [UC06](UC06-usar-escudo-do-mestre.md).
 
 > Ainda na Sprint 6 entrou a **Rolagem** (RF22 a RF25). O UC08 Fazer rolagem ganhou requisitos (RF22 e RF23) e entraram o UC22 Listar rolagens da campanha e o UC23 Consultar rolagem. Quem rola, vê o histórico e consulta rolagens é o Mestre da campanha e quem tem participação ativa nela (UC09 e UC21 controlam essa participação). Descrição em [UC08](UC08-fazer-rolagem.md).
 
@@ -38,7 +40,7 @@ Todos os casos de uso do sistema, com os requisitos funcionais de cada um (RF01 
 | UC03 Listar usuários | Usuário | RF04, RF05, NF-SEG-01, NF-DES-01 | — |
 | UC04 Excluir conta | Usuário | RF06, NF-CON-01, NF-CON-03 | — |
 | UC05 Criar campanha | Mestre | RF16, RF05, NF-USA-01, NF-CON-01 | [UC05](UC05-criar-campanha.md) |
-| UC06 Usar escudo do mestre | Mestre | visão §2.3 | — |
+| UC06 Usar escudo do mestre | Mestre | RF26, RF05, NF-USA-03 | [UC06](UC06-usar-escudo-do-mestre.md) |
 | UC07 Criar personagem | Usuário | RF08, RF05, NF-USA-01, NF-CON-01 | [UC07](UC07-criar-personagem.md) |
 | UC08 Fazer rolagem | Usuário (Mestre ou Jogador) | RF22, RF23, RF05, NF-USA-01, NF-CON-01 | [UC08](UC08-fazer-rolagem.md) |
 | UC09 Entrar em campanha (inclui UC10) | Jogador | RF20, RF05, NF-USA-01, NF-CON-01 | [UC09](UC09-entrar-em-campanha.md) |
