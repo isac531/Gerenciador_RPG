@@ -1,0 +1,368 @@
+classDiagram
+    direction TB
+
+    %% ---------- ui ----------
+    class MenuPrincipal { <<ui>> }
+    class MenuPersonagens { <<ui>> }
+    class MenuCampanhas { <<ui>> }
+    class MenuRolagens { <<ui>> }
+
+    %% ---------- Facade + Singleton ----------
+    class FacadeSingletonController {
+        <<Facade + Singleton>>
+        -FacadeSingletonController()
+        +getInstancia()$ FacadeSingletonController&
+        +inicializar(repositorios...)
+        +criarConta() excluirUsuario() fazerLogin()
+        +criarPersonagem() editarPersonagem() desfazerUltimaEdicao()
+        +criarCampanha() entrarNaCampanha() realizarRolagem()
+        +abrirEscudoMestre() gerarRelatorioAcessos()
+        +obterQuantidadeEntidades() size_t
+    }
+
+    %% ---------- Command ----------
+    class IComando {
+        <<interface, Command>>
+        +executar()*
+        +descricaoFalha()* string
+    }
+    class ComandoComResultado~T~ {
+        <<abstract, Command>>
+        +resultado() T
+        #executarComResultado()* T
+    }
+    class InvocadorComandos {
+        <<Invoker>>
+        +executar(comando, logger)
+    }
+    class CriarContaComando { <<ConcreteCommand>> }
+    class ExcluirUsuarioComando { <<ConcreteCommand>> }
+    class EditarPersonagemComando { <<ConcreteCommand>> }
+    class DesfazerEdicaoPersonagemComando { <<ConcreteCommand>> }
+    class EntrarNaCampanhaComando { <<ConcreteCommand>> }
+    class RealizarRolagemComando { <<ConcreteCommand>> }
+    class AbrirEscudoMestreComando { <<ConcreteCommand, Proxy Client>> }
+    class OutrosComandos {
+        <<ConcreteCommand>>
+        +18 comandos de CRUD e consulta
+    }
+
+    %% ---------- Memento ----------
+    class MementoPersonagem {
+        <<Memento>>
+        -ficha_ Ficha
+        +getIdPersonagem() int
+    }
+    class HistoricoEdicaoPersonagem {
+        <<Caretaker>>
+        +guardar(memento)
+        +ultimo() optional~MementoPersonagem~
+        +descartar()
+    }
+    class Personagem {
+        <<entidade, Originator>>
+        +criarMemento() MementoPersonagem
+        +restaurar(memento) Personagem
+    }
+
+    %% ---------- Controles ----------
+    class ControleCriarConta { <<Receiver, Strategy Context>> }
+    class ControleLogin { <<Receiver>> }
+    class ControleRelatorioAcessos { <<Receiver>> }
+    class ControleUsuarios {
+        <<Receiver, avisa exclusões>>
+        +excluirConta(id) bool
+    }
+    class ControlePersonagem {
+        <<Receiver, ConcreteObserver>>
+        +aoExcluirUsuario(id)
+    }
+    class ControleCampanha {
+        <<Receiver, ConcreteObserver, CoR Client>>
+        +entrar(idCampanha, idJogador, idPersonagem)
+        +aoExcluirUsuario(id)
+        +aoExcluirPersonagem(id)
+    }
+    class ControleRolagem {
+        <<Receiver, ConcreteObserver, CoR Client>>
+        +rolar(idCampanha, idUsuario, expressao, motivo) Rolagem
+        +aoExcluirUsuario(id)
+        +aoExcluirCampanha(id)
+    }
+
+    %% ---------- Observer ----------
+    class IObservadorExclusao {
+        <<interface, Observer>>
+        +aoExcluirUsuario(id)
+        +aoExcluirPersonagem(id)
+        +aoExcluirCampanha(id)
+    }
+    class PublicadorExclusoes {
+        <<Subject>>
+        +inscrever(observador)
+        +avisarExclusaoUsuario(id)
+        +avisarExclusaoPersonagem(id)
+        +avisarExclusaoCampanha(id)
+    }
+
+    %% ---------- Chain of Responsibility ----------
+    class ChecagemCampanha {
+        <<abstract, Handler>>
+        +encadear(proxima) ChecagemCampanha&
+        +verificar(pedido)
+        #checar(pedido)*
+    }
+    class PedidoCampanha { <<Request>> }
+    class CampanhaExisteChecagem { <<ConcreteHandler>> }
+    class UsuarioExisteChecagem { <<ConcreteHandler>> }
+    class PapelExigidoChecagem { <<ConcreteHandler>> }
+    class PersonagemDoUsuarioChecagem { <<ConcreteHandler>> }
+    class CampanhaComVagaChecagem { <<ConcreteHandler>> }
+    class MestreOuParticipanteChecagem { <<ConcreteHandler>> }
+    class MestreDaCampanhaChecagem { <<ConcreteHandler>> }
+    class OutrasChecagens {
+        <<ConcreteHandler>>
+        PersonagemExiste, CampanhaAtiva, AindaNaoParticipa
+    }
+    class CadeiasChecagem {
+        <<monta as cadeias>>
+        +entrarNaCampanha()$
+        +usarRolagens()$
+        +mestreDaCampanha(acao)$
+    }
+
+    %% ---------- Proxy ----------
+    class IEscudoMestre {
+        <<interface, Subject>>
+        +abrir(idCampanha, idUsuario)* VisaoEscudo
+    }
+    class EscudoMestre { <<RealSubject>> }
+    class EscudoMestreProtegido {
+        <<Proxy de proteção>>
+        -real_ IEscudoMestre&
+    }
+
+    %% ---------- Strategy ----------
+    class IRegraValidacao {
+        <<interface, Strategy>>
+        +validar(usuario)*
+    }
+    class IRegraFicha {
+        <<interface, Strategy>>
+        +validar(ficha)*
+    }
+    class IRegraCampanha {
+        <<interface, Strategy>>
+        +validar(campanha)*
+    }
+    class IRegraRolagem {
+        <<interface, Strategy>>
+        +validar(dados)*
+    }
+    class RegrasLoginESenha {
+        <<ConcreteStrategy>>
+        LoginVazio, LoginLongo, LoginComNumero, LoginUnico, SenhaTamanho, SenhaCaracteres, SenhaIgualUsuario
+    }
+    class RegrasFicha {
+        <<ConcreteStrategy>>
+        NomePersonagem, Nivel, PontosDeVida, Atributos
+    }
+    class RegrasCampanha {
+        <<ConcreteStrategy>>
+        NomeCampanha, Descricao, LimiteJogadores, NomeUnico
+    }
+    class RegrasRolagem {
+        <<ConcreteStrategy>>
+        QuantidadeDados, TipoDado, Modificador, Motivo
+    }
+
+    %% ---------- Template Method ----------
+    class GeradorRelatorioAcessos {
+        <<abstract, Template Method>>
+        +gerar(estatisticas) string
+        #iniciarDocumento(titulo)*
+        #escreverTitulo(texto)*
+        #escreverParagrafo(texto)*
+        #escreverTabela(cabecalho, linhas)*
+        #textoRodape()
+    }
+    class RelatorioHtml { <<ConcreteClass>> }
+    class RelatorioPdf { <<ConcreteClass>> }
+
+    %% ---------- Adapter / Null Object ----------
+    class ILogger {
+        <<interface, Target>>
+        +info(msg)* aviso(msg)* erro(msg)*
+    }
+    class LogCAdapter { <<Adapter, infra>> }
+    class log_c { <<Adaptee, biblioteca C rxi/log.c>> }
+    class LoggerNulo { <<Null Object>> }
+
+    %% ---------- Repository / Abstract Factory ----------
+    class FabricaRepositorio {
+        <<abstract, Abstract Factory>>
+        +criarRepositorioUsuarios()*
+        +criarRepositorioPersonagens()*
+        +criarRepositorioAcessos()*
+        +criarRepositorioCampanhas()*
+        +criarRepositorioRolagens()*
+    }
+    class FabricaMemoria { <<ConcreteFactory, infra>> }
+    class FabricaArquivoBinario { <<ConcreteFactory, infra>> }
+    class IUsuarioRepositorio { <<interface, Repository>> }
+    class IPersonagemRepositorio { <<interface, Repository>> }
+    class IAcessoRepositorio { <<interface, Repository>> }
+    class ICampanhaRepositorio { <<interface, Repository>> }
+    class IRolagemRepositorio { <<interface, Repository>> }
+    class RepositoriosMemoria {
+        <<Repository, infra>>
+        Usuario, Personagem, Acesso, Campanha, Rolagem
+    }
+    class RepositoriosArquivoBinario {
+        <<Repository, infra>>
+        usuarios.dat, personagens.dat, acessos.dat, campanhas.dat, rolagens.dat
+    }
+
+    %% ---------- Modelo ----------
+    class Usuario { <<entidade>> }
+    class Campanha { <<entidade>> }
+    class Participacao { <<entidade>> }
+    class Rolagem { <<entidade>> }
+    class RegistroAcesso { <<entidade>> }
+    class ISorteador {
+        <<interface>>
+        +sortear(min, max)* int
+    }
+
+    %% ---------- Relações ----------
+    MenuPrincipal ..> FacadeSingletonController
+    MenuPersonagens ..> FacadeSingletonController
+    MenuCampanhas ..> FacadeSingletonController
+    MenuRolagens ..> FacadeSingletonController
+
+    FacadeSingletonController --> InvocadorComandos
+    FacadeSingletonController ..> IComando : monta
+    FacadeSingletonController --> HistoricoEdicaoPersonagem
+    FacadeSingletonController --> PublicadorExclusoes : cria e inscreve
+    FacadeSingletonController --> EscudoMestreProtegido : entrega ao comando
+    FacadeSingletonController --> ILogger
+    InvocadorComandos ..> IComando : executa
+    IComando <|.. ComandoComResultado~T~
+    ComandoComResultado~T~ <|-- CriarContaComando
+    ComandoComResultado~T~ <|-- ExcluirUsuarioComando
+    ComandoComResultado~T~ <|-- DesfazerEdicaoPersonagemComando
+    ComandoComResultado~T~ <|-- RealizarRolagemComando
+    ComandoComResultado~T~ <|-- AbrirEscudoMestreComando
+    ComandoComResultado~T~ <|-- OutrosComandos
+    IComando <|.. EditarPersonagemComando
+    IComando <|.. EntrarNaCampanhaComando
+
+    CriarContaComando --> ControleCriarConta
+    ExcluirUsuarioComando --> ControleUsuarios
+    EditarPersonagemComando --> ControlePersonagem
+    EditarPersonagemComando --> HistoricoEdicaoPersonagem : guarda
+    DesfazerEdicaoPersonagemComando --> HistoricoEdicaoPersonagem : lê
+    EntrarNaCampanhaComando --> ControleCampanha
+    RealizarRolagemComando --> ControleRolagem
+    AbrirEscudoMestreComando --> IEscudoMestre
+    OutrosComandos --> ControleLogin
+    OutrosComandos --> ControleRelatorioAcessos
+
+    HistoricoEdicaoPersonagem o--> MementoPersonagem
+    Personagem ..> MementoPersonagem : cria / restaura
+
+    PublicadorExclusoes o--> IObservadorExclusao
+    IObservadorExclusao <|.. ControlePersonagem
+    IObservadorExclusao <|.. ControleCampanha
+    IObservadorExclusao <|.. ControleRolagem
+    ControleUsuarios --> PublicadorExclusoes : avisa
+    ControlePersonagem --> PublicadorExclusoes : avisa
+    ControleCampanha --> PublicadorExclusoes : avisa
+
+    ChecagemCampanha --> ChecagemCampanha : próxima
+    ChecagemCampanha ..> PedidoCampanha
+    ChecagemCampanha <|-- CampanhaExisteChecagem
+    ChecagemCampanha <|-- UsuarioExisteChecagem
+    ChecagemCampanha <|-- PapelExigidoChecagem
+    ChecagemCampanha <|-- PersonagemDoUsuarioChecagem
+    ChecagemCampanha <|-- CampanhaComVagaChecagem
+    ChecagemCampanha <|-- MestreOuParticipanteChecagem
+    ChecagemCampanha <|-- MestreDaCampanhaChecagem
+    ChecagemCampanha <|-- OutrasChecagens
+    CadeiasChecagem ..> ChecagemCampanha : monta
+    ControleCampanha --> ChecagemCampanha
+    ControleRolagem --> ChecagemCampanha
+
+    IEscudoMestre <|.. EscudoMestre
+    IEscudoMestre <|.. EscudoMestreProtegido
+    EscudoMestreProtegido --> EscudoMestre : repassa
+    EscudoMestreProtegido --> ChecagemCampanha : só o mestre
+
+    ControleCriarConta --> IRegraValidacao
+    IRegraValidacao <|.. RegrasLoginESenha
+    ControlePersonagem --> IRegraFicha
+    IRegraFicha <|.. RegrasFicha
+    ControleCampanha --> IRegraCampanha
+    IRegraCampanha <|.. RegrasCampanha
+    ControleRolagem --> IRegraRolagem
+    IRegraRolagem <|.. RegrasRolagem
+    ControleRolagem --> ISorteador
+
+    ControleRelatorioAcessos ..> GeradorRelatorioAcessos
+    GeradorRelatorioAcessos <|-- RelatorioHtml
+    GeradorRelatorioAcessos <|-- RelatorioPdf
+
+    ILogger <|.. LogCAdapter
+    ILogger <|.. LoggerNulo
+    LogCAdapter --> log_c
+
+    FabricaRepositorio <|-- FabricaMemoria
+    FabricaRepositorio <|-- FabricaArquivoBinario
+    FabricaMemoria ..> RepositoriosMemoria : cria
+    FabricaArquivoBinario ..> RepositoriosArquivoBinario : cria
+    IUsuarioRepositorio <|.. RepositoriosMemoria
+    IPersonagemRepositorio <|.. RepositoriosMemoria
+    IAcessoRepositorio <|.. RepositoriosMemoria
+    ICampanhaRepositorio <|.. RepositoriosMemoria
+    IRolagemRepositorio <|.. RepositoriosMemoria
+    RepositoriosMemoria <|-- RepositoriosArquivoBinario
+    ControleUsuarios --> IUsuarioRepositorio
+    ControleLogin --> IAcessoRepositorio
+    ControlePersonagem --> IPersonagemRepositorio
+    ControleCampanha --> ICampanhaRepositorio
+    ControleRolagem --> IRolagemRepositorio
+    EscudoMestre --> ICampanhaRepositorio
+
+    IUsuarioRepositorio ..> Usuario
+    IPersonagemRepositorio ..> Personagem
+    IAcessoRepositorio ..> RegistroAcesso
+    ICampanhaRepositorio ..> Campanha
+    IRolagemRepositorio ..> Rolagem
+    Campanha *-- Participacao
+
+    cssClass "FacadeSingletonController" facade
+    cssClass "IComando,ComandoComResultado~T~,InvocadorComandos,CriarContaComando,ExcluirUsuarioComando,EditarPersonagemComando,DesfazerEdicaoPersonagemComando,EntrarNaCampanhaComando,RealizarRolagemComando,AbrirEscudoMestreComando,OutrosComandos" command
+    cssClass "MementoPersonagem,HistoricoEdicaoPersonagem,Personagem" memento
+    cssClass "IObservadorExclusao,PublicadorExclusoes,ControlePersonagem,ControleCampanha,ControleRolagem,ControleUsuarios" observer
+    cssClass "ChecagemCampanha,PedidoCampanha,CampanhaExisteChecagem,UsuarioExisteChecagem,PapelExigidoChecagem,PersonagemDoUsuarioChecagem,CampanhaComVagaChecagem,MestreOuParticipanteChecagem,MestreDaCampanhaChecagem,OutrasChecagens,CadeiasChecagem" cor
+    cssClass "IEscudoMestre,EscudoMestre,EscudoMestreProtegido" proxy
+    cssClass "IRegraValidacao,IRegraFicha,IRegraCampanha,IRegraRolagem,RegrasLoginESenha,RegrasFicha,RegrasCampanha,RegrasRolagem,ControleCriarConta" strategy
+    cssClass "IUsuarioRepositorio,IPersonagemRepositorio,IAcessoRepositorio,ICampanhaRepositorio,IRolagemRepositorio,RepositoriosMemoria,RepositoriosArquivoBinario" repository
+    cssClass "FabricaRepositorio,FabricaMemoria,FabricaArquivoBinario" factory
+    cssClass "ILogger,LogCAdapter,log_c" adapter
+    cssClass "GeradorRelatorioAcessos,RelatorioHtml,RelatorioPdf" template
+    cssClass "LoggerNulo" nullobj
+    cssClass "MenuPrincipal,MenuPersonagens,MenuCampanhas,MenuRolagens,Usuario,Campanha,Participacao,Rolagem,RegistroAcesso,ISorteador,ControleLogin,ControleRelatorioAcessos" neutro
+    classDef facade fill:#FFD966,stroke:#C00000,stroke-width:4px,color:#000
+    classDef command fill:#F4A6A6,stroke:#8B1A1A,color:#000
+    classDef memento fill:#C9A7EB,stroke:#4B2C7A,color:#000
+    classDef observer fill:#8FD694,stroke:#1E6B28,color:#000
+    classDef cor fill:#7EC8E3,stroke:#0B5A7A,color:#000
+    classDef proxy fill:#F7B267,stroke:#8A4B00,color:#000
+    classDef strategy fill:#D9E68C,stroke:#5F6B00,color:#000
+    classDef repository fill:#B0BEC5,stroke:#37474F,color:#000
+    classDef factory fill:#F2A7D8,stroke:#86195F,color:#000
+    classDef adapter fill:#9AA8F2,stroke:#22307A,color:#000
+    classDef template fill:#D4A373,stroke:#6B4115,color:#000
+    classDef nullobj fill:#E0E0E0,stroke:#555555,stroke-dasharray:5 5,color:#000
+    classDef neutro fill:#FFFFFF,stroke:#888888,color:#000

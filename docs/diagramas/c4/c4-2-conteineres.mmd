@@ -1,0 +1,14 @@
+C4Container
+    title Nível 2 · Contêineres do Gerenciador de RPG
+    Person(usuario, "Usuário", "Visitante, Mestre ou Jogador")
+    System_Boundary(rpg, "Gerenciador de RPG") {
+        Container(app, "Aplicação de console", "C++17, g++", "Menus de texto, regras de negócio e persistência em três camadas (ui, business, infra)")
+        ContainerDb(dados, "Arquivos binários", "usuarios.dat, personagens.dat, acessos.dat, campanhas.dat, rolagens.dat", "Armazenamento permanente escolhido ao iniciar (ou memória RAM)")
+        Container(log, "rpg.log", "Texto, via biblioteca C rxi/log.c", "Eventos: cadastros, logins, exclusões, rolagens, escudo, falhas")
+        Container(rel, "Relatórios de acesso", "HTML e PDF", "Estatísticas de acesso dos usuários")
+    }
+    Rel(usuario, app, "Teclado e tela")
+    Rel(app, dados, "Lê e grava", "ArquivoBinario")
+    Rel(app, log, "Registra", "LogCAdapter")
+    Rel(app, rel, "Gera", "RelatorioHtml / RelatorioPdf")
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
