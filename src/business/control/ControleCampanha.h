@@ -5,6 +5,7 @@
 #include <optional>
 #include <vector>
 
+#include "../checagem/ChecagemCampanha.h"
 #include "../model/Campanha.h"
 #include "../observer/IObservadorExclusao.h"
 #include "../observer/PublicadorExclusoes.h"
@@ -23,6 +24,8 @@
 // - sair: o dono do personagem ou o mestre da campanha;
 // - buscar e listar: qualquer usuario.
 // Ainda nao ha sessao (RF07 parcial): quem age e informado pelo ID.
+// As permissoes de entrar, editar e excluir sao conferidas por cadeias de
+// checagem (Chain of Responsibility, ADR-0013), montadas no construtor.
 //
 // Observer (ADR-0012): ao ser avisado de que um usuario vai ser excluido,
 // exclui as campanhas que ele conduz; de que um personagem vai ser excluido,
@@ -83,14 +86,18 @@ public:
 
 private:
     void validar(const Campanha& campanha) const;
-    Campanha exigirDoMestre(int idUsuario, int idCampanha, const char* acao) const;
+    // Percorre a cadeia e devolve o pedido com a campanha ja buscada.
+    static PedidoCampanha verificar(const ChecagemCampanha& cadeia, int idCampanha, int idUsuario,
+                                    int idPersonagem = SEM_ID);
     // Avisa os observadores e remove a campanha (permissao ja conferida).
     bool remover(int idCampanha);
 
     ICampanhaRepositorio& campanhas_;
     const IUsuarioRepositorio& usuarios_;
-    const IPersonagemRepositorio& personagens_;
     const PublicadorExclusoes& exclusoes_;
     ControleLogin::Relogio relogio_;
     std::vector<std::unique_ptr<IRegraCampanha>> regras_;
+    std::unique_ptr<ChecagemCampanha> podeEntrar_;
+    std::unique_ptr<ChecagemCampanha> podeEditar_;
+    std::unique_ptr<ChecagemCampanha> podeExcluir_;
 };

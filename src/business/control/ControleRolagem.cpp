@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "../exception/Excecoes.h"
+#include "../checagem/CadeiasChecagem.h"
 #include "../model/ExpressaoRolagem.h"
 #include "../validation/RegrasRolagem.h"
 
@@ -11,12 +11,14 @@ ControleRolagem::ControleRolagem(IRolagemRepositorio& rolagens,
                                  const ICampanhaRepositorio& campanhas,
                                  const IUsuarioRepositorio& usuarios, ISorteador& sorteador,
                                  ControleLogin::Relogio relogio)
-    : rolagens_(rolagens), campanhas_(campanhas), usuarios_(usuarios), sorteador_(sorteador),
+    : rolagens_(rolagens), campanhas_(campanhas), sorteador_(sorteador),
       relogio_(std::move(relogio)) {
     regras_.push_back(std::make_unique<QuantidadeDadosRegra>());
     regras_.push_back(std::make_unique<TipoDadoRegra>());
     regras_.push_back(std::make_unique<ModificadorRolagemRegra>());
     regras_.push_back(std::make_unique<MotivoRolagemRegra>());
+    podeUsarRolagens_ = CadeiasChecagem::usarRolagens(campanhas, usuarios);
+    usuarioExiste_ = CadeiasChecagem::usuarioExiste(usuarios);
 }
 
 void ControleRolagem::validar(const DadosRolagem& dados) const {
@@ -25,33 +27,19 @@ void ControleRolagem::validar(const DadosRolagem& dados) const {
     }
 }
 
-void ControleRolagem::exigirUsuario(int idUsuario) const {
-    if (!usuarios_.buscar(idUsuario)) {
-        throw IdInvalidoException("Nao existe usuario com esse ID.");
-    }
-}
-
-std::optional<Participacao> ControleRolagem::exigirAcesso(const Campanha& campanha,
-                                                          int idUsuario) const {
-    if (campanha.ehMestre(idUsuario)) {
-        return std::nullopt;
-    }
-    const std::optional<Participacao> participacao = campanha.participacaoAtivaDoJogador(idUsuario);
-    if (!participacao) {
-        throw SemParticipacaoAtivaException();
-    }
-    return participacao;
+PedidoCampanha ControleRolagem::exigirAcesso(int idCampanha, int idUsuario) const {
+    PedidoCampanha pedido;
+    pedido.idCampanha = idCampanha;
+    pedido.idUsuario = idUsuario;
+    podeUsarRolagens_->verificar(pedido);
+    return pedido;
 }
 
 Rolagem ControleRolagem::rolar(int idCampanha, int idUsuario, const std::string& expressao,
                                const std::string& motivo) {
-    const std::optional<Campanha> campanha = campanhas_.buscar(idCampanha);
-    if (!campanha) {
-        throw IdInvalidoException("Nao existe campanha com esse ID.");
-    }
-    exigirUsuario(idUsuario);
-    const std::optional<Participacao> participacao = exigirAcesso(*campanha, idUsuario);
-    const int idPersonagem = participacao ? participacao->getIdPersonagem() : SEM_ID;
+    const PedidoCampanha acesso = exigirAcesso(idCampanha, idUsuario);
+    const int idPersonagem =
+        acesso.participacao ? acesso.participacao->getIdPersonagem() : SEM_ID;
 
     DadosRolagem dados = analisarExpressao(expressao);
     dados.motivo = motivo;
@@ -70,26 +58,19 @@ Rolagem ControleRolagem::rolar(int idCampanha, int idUsuario, const std::string&
 }
 
 std::vector<Rolagem> ControleRolagem::listarDaCampanha(int idCampanha, int idUsuario) const {
-    const std::optional<Campanha> campanha = campanhas_.buscar(idCampanha);
-    if (!campanha) {
-        throw IdInvalidoException("Nao existe campanha com esse ID.");
-    }
-    exigirUsuario(idUsuario);
-    exigirAcesso(*campanha, idUsuario);
+    exigirAcesso(idCampanha, idUsuario);
     return rolagens_.listarPorCampanha(idCampanha);
 }
 
 std::optional<Rolagem> ControleRolagem::buscar(int id, int idUsuario) const {
-    exigirUsuario(idUsuario);
+    PedidoCampanha pedido;
+    pedido.idUsuario = idUsuario;
+    usuarioExiste_->verificar(pedido);
     const std::optional<Rolagem> rolagem = rolagens_.buscar(id);
-    if (!rolagem) {
-        return std::nullopt;
-    }
-    const std::optional<Campanha> campanha = campanhas_.buscar(rolagem->getIdCampanha());
-    if (!campanha) {
+    if (!rolagem || !campanhas_.buscar(rolagem->getIdCampanha())) {
         return std::nullopt;  // historico sem campanha: nao ha a quem pertenca
     }
-    exigirAcesso(*campanha, idUsuario);
+    exigirAcesso(rolagem->getIdCampanha(), idUsuario);
     return rolagem;
 }
 
