@@ -65,7 +65,8 @@
 <text x="720" y="913" text-anchor="middle"><tspan font-weight="bold">UC05</tspan> Criar campanha</text>
 <text x="720" y="930" text-anchor="middle" font-size="12" fill="#555">RF16</text>
 <ellipse cx="720" cy="972" rx="175" ry="24" fill="#fffbe6" stroke="#8a7a2c" stroke-width="1.3"/>
-<text x="720" y="977" text-anchor="middle"><tspan font-weight="bold">UC06</tspan> Usar escudo do mestre</text>
+<text x="720" y="975" text-anchor="middle"><tspan font-weight="bold">UC06</tspan> Usar escudo do mestre</text>
+<text x="720" y="992" text-anchor="middle" font-size="12" fill="#555">RF26</text>
 <ellipse cx="720" cy="1034" rx="175" ry="24" fill="#fffbe6" stroke="#8a7a2c" stroke-width="1.3"/>
 <text x="720" y="1037" text-anchor="middle"><tspan font-weight="bold">UC08</tspan> Fazer rolagem</text>
 <text x="720" y="1054" text-anchor="middle" font-size="12" fill="#555">RF22, RF23</text>
