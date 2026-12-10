@@ -7,6 +7,8 @@
 
 #include "../command/ContarEntidadesComando.h"
 #include "../command/InvocadorComandos.h"
+#include "../escudo/EscudoMestre.h"
+#include "../escudo/EscudoMestreProtegido.h"
 #include "../log/ILogger.h"
 #include "../memento/HistoricoEdicaoPersonagem.h"
 #include "../model/Campanha.h"
@@ -114,6 +116,12 @@ public:
     // Retorna std::nullopt se o ID nao existir.
     std::optional<Rolagem> buscarRolagem(int id, int idUsuario) const;
 
+    // ----- Escudo do mestre (UC06, RF26, Proxy) -----
+    // Ficha completa dos participantes ativos e total de rolagens da
+    // campanha. So o mestre dela abre: o pedido passa pelo proxy de protecao
+    // (ADR-0014). Lanca IdInvalidoException ou PermissaoNegadaException.
+    VisaoEscudo abrirEscudoMestre(int idCampanha, int idUsuario) const;
+
     // ----- Desfazer a ultima edicao de ficha (UC17, RF15, Memento) -----
     // Volta o personagem da ultima edicao a ficha anterior e retorna o
     // personagem restaurado; std::nullopt se nao ha edicao para desfazer.
@@ -139,6 +147,7 @@ private:
     ControleRolagem& controleRolagem() const;
     ControleLogin& controleLogin() const;
     ControleRelatorioAcessos& controleRelatorio() const;
+    const IEscudoMestre& escudo() const;
     ILogger& logger() const;
 
     void inscreverObservadoresDeExclusao();
@@ -158,6 +167,10 @@ private:
     std::unique_ptr<ISorteador> sorteadorPadrao_;
     std::unique_ptr<ControleLogin> controleLogin_;
     std::unique_ptr<ControleRelatorioAcessos> controleRelatorio_;
+    // Proxy (ADR-0014): o escudo real e o proxy de protecao que o guarda; os
+    // comandos so recebem o proxy.
+    std::unique_ptr<EscudoMestre> escudoReal_;
+    std::unique_ptr<EscudoMestreProtegido> escudo_;
     InvocadorComandos invocador_;
     // Caretaker do Memento (ADR-0009): a ultima edicao de ficha, para desfazer.
     HistoricoEdicaoPersonagem historicoEdicao_;

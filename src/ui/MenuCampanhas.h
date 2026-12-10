@@ -5,7 +5,8 @@
 #include "../business/control/FacadeSingletonController.h"
 
 // Submenu de console do CRUD de campanhas (UC05) e da entrada e saida de
-// jogadores (UC09, UC10). Fala so com a fachada.
+// jogadores (UC09, UC10), com acesso as rolagens (UC08) e ao escudo do
+// mestre (UC06). Fala so com a fachada.
 class MenuCampanhas {
 public:
     explicit MenuCampanhas(FacadeSingletonController& fachada);
@@ -20,6 +21,7 @@ private:
     bool excluir();
     bool entrar();
     bool sair();
+    bool abrirEscudo();
     void listar() const;
 
     // Le nome, descricao, limite de jogadores e status. std::nullopt se
