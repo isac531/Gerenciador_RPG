@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../model/Rolagem.h"
+#include "../observer/IObservadorExclusao.h"
 #include "../repository/ICampanhaRepositorio.h"
 #include "../repository/IRolagemRepositorio.h"
 #include "../repository/IUsuarioRepositorio.h"
@@ -21,7 +22,12 @@
 // participacao ativa nela. Um jogador que saiu (status SAIU) perde o acesso.
 // O historico e visivel ao grupo (visao, problema P4). Ainda nao ha sessao
 // (RF07 parcial): quem age e informado pelo ID.
-class ControleRolagem {
+//
+// Observer (ADR-0012): ao ser avisado de que uma campanha vai ser excluida,
+// apaga o historico dela; de que um usuario vai ser excluido, apaga as
+// rolagens que ele fez. Sair da campanha ou excluir o personagem mantem o
+// historico.
+class ControleRolagem : public IObservadorExclusao {
 public:
     ControleRolagem(IRolagemRepositorio& rolagens, const ICampanhaRepositorio& campanhas,
                     const IUsuarioRepositorio& usuarios, ISorteador& sorteador,
@@ -49,6 +55,10 @@ public:
     std::size_t excluirDoUsuario(int idUsuario);
 
     std::size_t quantidade() const;
+
+    // IObservadorExclusao: a campanha ou o autor vai ser excluido.
+    void aoExcluirUsuario(int idUsuario) override;
+    void aoExcluirCampanha(int idCampanha) override;
 
 private:
     void validar(const DadosRolagem& dados) const;

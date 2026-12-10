@@ -732,7 +732,8 @@ TESTE(comando_de_criar_campanha_deve_guardar_o_resultado_depois_de_executado) {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioCampanhaMemoria campanhas;
-    ControleCampanha controle(campanhas, usuarios, personagens);
+    PublicadorExclusoes exclusoes;
+    ControleCampanha controle(campanhas, usuarios, personagens, exclusoes);
     const int mestre = usuarios.adicionar(Usuario("isac", kSenhaValida, Papel::MESTRE));
     LoggerEspiao logger;
     InvocadorComandos invocador;
@@ -750,7 +751,8 @@ TESTE(comando_de_entrar_recusado_deve_propagar_a_excecao_e_registrar_aviso) {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
     RepositorioCampanhaMemoria campanhas;
-    ControleCampanha controle(campanhas, usuarios, personagens);
+    PublicadorExclusoes exclusoes;
+    ControleCampanha controle(campanhas, usuarios, personagens, exclusoes);
     const int mestre = usuarios.adicionar(Usuario("isac", kSenhaValida, Papel::MESTRE));
     const int id = controle.criar(Campanha(mestre, dadosCampanha()));
     const int personagem = personagens.adicionar(Personagem(mestre, Ficha{"Npc", 1, 10, Atributos{}}));

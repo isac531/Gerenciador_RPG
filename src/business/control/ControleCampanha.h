@@ -6,6 +6,8 @@
 #include <vector>
 
 #include "../model/Campanha.h"
+#include "../observer/IObservadorExclusao.h"
+#include "../observer/PublicadorExclusoes.h"
 #include "../repository/ICampanhaRepositorio.h"
 #include "../repository/IPersonagemRepositorio.h"
 #include "../repository/IUsuarioRepositorio.h"
@@ -21,10 +23,16 @@
 // - sair: o dono do personagem ou o mestre da campanha;
 // - buscar e listar: qualquer usuario.
 // Ainda nao ha sessao (RF07 parcial): quem age e informado pelo ID.
-class ControleCampanha {
+//
+// Observer (ADR-0012): ao ser avisado de que um usuario vai ser excluido,
+// exclui as campanhas que ele conduz; de que um personagem vai ser excluido,
+// tira a participacao dele das campanhas. Ao excluir uma campanha, avisa os
+// outros observadores (as rolagens apagam o historico dela).
+class ControleCampanha : public IObservadorExclusao {
 public:
     ControleCampanha(ICampanhaRepositorio& campanhas, const IUsuarioRepositorio& usuarios,
                      const IPersonagemRepositorio& personagens,
+                     const PublicadorExclusoes& exclusoes,
                      ControleLogin::Relogio relogio = ControleLogin::agora);
 
     // Valida o mestre e os dados e cadastra; retorna o ID gerado.
@@ -39,8 +47,10 @@ public:
     // CampanhaInvalidaException ou FalhaArmazenamentoException.
     void editar(int idUsuario, int idCampanha, const DadosCampanha& dados);
 
+    // Confere a permissao, avisa os observadores e remove a campanha.
     // Retorna false se a campanha nao existir. Lanca
-    // PermissaoNegadaException se `idUsuario` nao for o mestre.
+    // PermissaoNegadaException se `idUsuario` nao for o mestre; nesse caso
+    // ninguem e avisado.
     bool excluir(int idUsuario, int idCampanha);
 
     // Exclui todas as campanhas do mestre; retorna quantas foram excluidas.
@@ -67,13 +77,20 @@ public:
     std::vector<Campanha> listar() const;
     std::size_t quantidade() const;
 
+    // IObservadorExclusao: o mestre ou o personagem vai ser excluido.
+    void aoExcluirUsuario(int idUsuario) override;
+    void aoExcluirPersonagem(int idPersonagem) override;
+
 private:
     void validar(const Campanha& campanha) const;
     Campanha exigirDoMestre(int idUsuario, int idCampanha, const char* acao) const;
+    // Avisa os observadores e remove a campanha (permissao ja conferida).
+    bool remover(int idCampanha);
 
     ICampanhaRepositorio& campanhas_;
     const IUsuarioRepositorio& usuarios_;
     const IPersonagemRepositorio& personagens_;
+    const PublicadorExclusoes& exclusoes_;
     ControleLogin::Relogio relogio_;
     std::vector<std::unique_ptr<IRegraCampanha>> regras_;
 };

@@ -21,7 +21,8 @@ Ficha fichaNivel(int nivel, int pontosDeVida) {
 struct CenarioMemento {
     RepositorioMemoria usuarios;
     RepositorioPersonagemMemoria personagens;
-    ControlePersonagem controle{personagens, usuarios};
+    PublicadorExclusoes exclusoes;
+    ControlePersonagem controle{personagens, usuarios, exclusoes};
     int dono = usuarios.adicionar(Usuario("isac", "Senha@123", Papel::MESTRE));
 
     int criarThorin() { return controle.criar(Personagem(dono, fichaNivel(3, 27))); }
@@ -117,7 +118,8 @@ TESTE(restaurar_deve_persistir_no_arquivo_binario) {
     int id;
     {
         RepositorioPersonagemArquivoBinario personagens(caminho);
-        ControlePersonagem controle(personagens, usuarios);
+        PublicadorExclusoes exclusoes;
+        ControlePersonagem controle(personagens, usuarios, exclusoes);
         id = controle.criar(Personagem(dono, fichaNivel(3, 27)));
         const MementoPersonagem anterior = controle.editarFicha(id, fichaNivel(4, 35));
         controle.restaurar(anterior);

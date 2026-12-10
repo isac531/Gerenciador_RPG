@@ -101,6 +101,14 @@ std::size_t ControleRolagem::excluirDoUsuario(int idUsuario) {
     return rolagens_.removerDoUsuario(idUsuario);
 }
 
+void ControleRolagem::aoExcluirUsuario(int idUsuario) {
+    excluirDoUsuario(idUsuario);
+}
+
+void ControleRolagem::aoExcluirCampanha(int idCampanha) {
+    excluirDaCampanha(idCampanha);
+}
+
 std::size_t ControleRolagem::quantidade() const {
     return rolagens_.quantidade();
 }
