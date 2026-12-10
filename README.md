@@ -21,18 +21,18 @@ make          # compila o executável rpg
 make test     # compila e executa os testes automatizados
 ```
 
-Ao iniciar, o sistema pergunta onde guardar os usuários, os personagens e os registros de acesso (RF05):
+Ao iniciar, o sistema pergunta onde guardar os usuários, os personagens, os registros de acesso, as campanhas e as rolagens (RF05):
 
 ```text
 Escolha o armazenamento:
 1. Memoria (RAM)
-2. Arquivo binario (usuarios.dat, personagens.dat e acessos.dat)
+2. Arquivo binario (usuarios.dat, personagens.dat, acessos.dat, campanhas.dat e rolagens.dat)
 ```
 
 - **Memória:** os dados ficam em coleções em RAM e se perdem ao fechar o programa.
-- **Arquivo binário:** os dados são carregados de `usuarios.dat`, `personagens.dat` e `acessos.dat` (na pasta de onde o programa é executado) e cada alteração é gravada na hora. Falhas de leitura ou gravação são tratadas e informadas sem encerrar o programa (NF-CON-01).
+- **Arquivo binário:** os dados são carregados de `usuarios.dat`, `personagens.dat`, `acessos.dat`, `campanhas.dat` e `rolagens.dat` (na pasta de onde o programa é executado) e cada alteração é gravada na hora. Falhas de leitura ou gravação são tratadas e informadas sem encerrar o programa (NF-CON-01).
 
-No menu principal é possível cadastrar, listar e excluir usuários (o ID é gerado pelo sistema), abrir o menu de **personagens** (criar, listar, editar a ficha, desfazer a última edição da ficha e excluir) consultar a **quantidade de entidades cadastradas**, **entrar com login e senha** (cada tentativa fica registrada) e gerar o **relatório de acessos** em HTML ou PDF (`relatorio-acessos.html` / `.pdf`). Toda a interface passa pela fachada única `FacadeSingletonController` (Facade + Singleton), que executa cada caso de uso como um comando (Command); o desfazer da edição usa o padrão Memento. Os eventos (cadastros, logins, exclusões, falhas) são registrados em `rpg.log`.
+No menu principal é possível cadastrar, listar e excluir usuários (o ID é gerado pelo sistema), abrir o menu de **personagens** (criar, listar, editar a ficha, desfazer a última edição da ficha e excluir), abrir o menu de **campanhas** (o Mestre cria, edita e exclui campanhas; o Jogador entra com um personagem dele e sai; RF16–RF21) e, dentro dele, **rolar dados** na notação `NdX+M` (`1d20`, `3d6+2`, `2d8-1`) e ver o histórico da campanha (o Mestre e quem tem participação ativa; RF22–RF25), consultar a **quantidade de entidades cadastradas**, **entrar com login e senha** (cada tentativa fica registrada) e gerar o **relatório de acessos** em HTML ou PDF (`relatorio-acessos.html` / `.pdf`). Toda a interface passa pela fachada única `FacadeSingletonController` (Facade + Singleton), que executa cada caso de uso como um comando (Command); o desfazer da edição usa o padrão Memento. Os eventos (cadastros, logins, exclusões, falhas) são registrados em `rpg.log`.
 
 As senhas são gravadas sem criptografia no arquivo; não use senhas reais.
 
@@ -48,7 +48,7 @@ As senhas são gravadas sem criptografia no arquivo; não use senhas reais.
 | 2. Descrição geral | [`docs/01-visao.md`](docs/01-visao.md) §2 |
 | 3. Glossário | [`docs/02-glossario.md`](docs/02-glossario.md) |
 | 4. Elicitação de requisitos | [`docs/03-elicitacao.md`](docs/03-elicitacao.md) + [`docs/03-elicitacao/anexos/`](docs/03-elicitacao/anexos/) |
-| 5.1 Requisitos funcionais | [`openspec/specs/usuarios/spec.md`](openspec/specs/usuarios/spec.md) (RF01–RF07) e [`openspec/specs/personagens/spec.md`](openspec/specs/personagens/spec.md) (RF08–RF12) |
+| 5.1 Requisitos funcionais | [`openspec/specs/usuarios/spec.md`](openspec/specs/usuarios/spec.md) (RF01–RF07), [`openspec/specs/personagens/spec.md`](openspec/specs/personagens/spec.md) (RF08–RF12 e RF15) , [`openspec/specs/campanhas/spec.md`](openspec/specs/campanhas/spec.md) (RF16–RF21) e [`openspec/specs/rolagens/spec.md`](openspec/specs/rolagens/spec.md) (RF22–RF25) |
 | 5.2 Requisitos não funcionais | [`openspec/specs/rnf/`](openspec/specs/rnf/) (segurança, confiabilidade, manutenibilidade, usabilidade, desempenho, portabilidade) |
 | 6. Casos de uso | [`docs/04-casos-de-uso/`](docs/04-casos-de-uso/) |
 | 7. Diagrama de classes de análise | [`docs/05-analise.md`](docs/05-analise.md) |
@@ -77,7 +77,9 @@ As senhas são gravadas sem criptografia no arquivo; não use senhas reais.
 ├── openspec/
 │   ├── config.yaml
 │   ├── specs/usuarios/           ← requisitos funcionais de usuários (RF01–RF07)
-│   ├── specs/personagens/        ← requisitos funcionais de personagens (RF08–RF12)
+│   ├── specs/personagens/        ← requisitos funcionais de personagens (RF08–RF12 e RF15)
+│   ├── specs/campanhas/          ← requisitos funcionais de campanhas (RF16–RF21)
+│   ├── specs/rolagens/           ← requisitos funcionais de rolagens (RF22–RF25)
 │   ├── specs/rnf/<categoria>/    ← requisitos não funcionais
 │   └── changes/                  ← mudanças de requisito; as concluídas ficam em changes/archive/
 ├── src/                          ← código C++17 (ui, business, infra) e Makefile

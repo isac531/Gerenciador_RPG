@@ -1,6 +1,6 @@
 # Arquitetura
 
-> Seção 9 do modelo. Arquitetura lógica e física do sistema até a Sprint 5 e como cada requisito não funcional é atendido.
+> Seção 9 do modelo. Arquitetura lógica e física do sistema até a Sprint 6 e como cada requisito não funcional é atendido.
 > Decisões importantes ficam registradas como ADRs em [`adr/`](adr/).
 
 ## Decisões registradas
@@ -16,30 +16,32 @@
 | [ADR-0007](adr/0007-relatorios-template-method.md) | Template Method para os relatórios de acesso em HTML e PDF | RF13, RF14, NF-MAN-01 |
 | [ADR-0008](adr/0008-fachada-command.md) | Fachada que executa os casos de uso como comandos (Command) | RF01, RF04, RF06–RF14, NF-MAN-01, NF-SEG-01 |
 | [ADR-0009](adr/0009-memento-desfazer-edicao.md) | Memento para desfazer a última edição da ficha | RF15, RF10, NF-CON-01, NF-MAN-01 |
+| [ADR-0010](adr/0010-campanha-participacoes-e-permissoes.md) | Campanha com participações no agregado, permissões por papel e exclusão em cascata | RF16–RF21, RF05, RF06, RF11, RF12, NF-CON-01, NF-MAN-01 |
+| [ADR-0011](adr/0011-rolagem-participacao-e-sorteio.md) | Rolagem com histórico próprio, Participação como classe e sorteio injetável | RF22–RF25, RF19–RF21, RF05, RF06, RF11, RF12, NF-CON-01, NF-MAN-03 |
 
-## Arquitetura lógica (Sprint 5)
+## Arquitetura lógica (Sprint 6)
 
-Aplicação de console monolítica em C++17, em três camadas. A `ui` fala só com a fachada, e a fachada executa cada caso de uso como um comando (Command, [ADR-0008](adr/0008-fachada-command.md)). A última edição da ficha pode ser desfeita com o Memento ([ADR-0009](adr/0009-memento-desfazer-edicao.md)). A `business` define as interfaces (repositórios, fábrica abstrata e `ILogger`), e a `infra` as implementa, inclusive o adaptador da biblioteca de log de terceiros. Só `main.cpp` (raiz de composição) conhece as três camadas.
+Aplicação de console monolítica em C++17, em três camadas. A `ui` fala só com a fachada, e a fachada executa cada caso de uso como um comando (Command, [ADR-0008](adr/0008-fachada-command.md)). A última edição da ficha pode ser desfeita com o Memento ([ADR-0009](adr/0009-memento-desfazer-edicao.md)). As campanhas, com as participações dos personagens, seguem o mesmo caminho dos demais casos de uso ([ADR-0010](adr/0010-campanha-participacoes-e-permissoes.md)); as rolagens também, com o sorteio isolado atrás de uma interface injetável para os testes ([ADR-0011](adr/0011-rolagem-participacao-e-sorteio.md)). A `business` define as interfaces (repositórios, fábrica abstrata e `ILogger`), e a `infra` as implementa, inclusive o adaptador da biblioteca de log de terceiros. Só `main.cpp` (raiz de composição) conhece as três camadas.
 
 ```mermaid
 flowchart TB
     subgraph ui["ui (fronteira)"]
-        menu["MenuPrincipal<br/>MenuPersonagens<br/>Console"]
+        menu["MenuPrincipal<br/>MenuPersonagens<br/>MenuCampanhas<br/>MenuRolagens<br/>Console"]
     end
     subgraph business["business"]
         fachada["FacadeSingletonController<br/>(Facade + Singleton)"]
         comandos["command: IComando, ComandoComResultado, InvocadorComandos<br/>(Command) → um comando por caso de uso"]
         memento["memento: MementoPersonagem, HistoricoEdicaoPersonagem<br/>(Memento; Originator: Personagem)"]
-        controles["ControleCriarConta · ControleLogin · ControleUsuarios<br/>ControlePersonagem · ControleRelatorioAcessos"]
+        controles["ControleCriarConta · ControleLogin · ControleUsuarios<br/>ControlePersonagem · ControleCampanha · ControleRolagem · ControleRelatorioAcessos"]
         relatorios["report: GeradorRelatorioAcessos<br/>(Template Method) → RelatorioHtml, RelatorioPdf"]
-        regras["validation: regras de login, senha e ficha"]
-        modelo["model: Usuario, Papel, Personagem, Ficha, RegistroAcesso"]
-        contratos["repository: IUsuarioRepositorio, IPersonagemRepositorio,<br/>IAcessoRepositorio, FabricaRepositorio (Abstract Factory)"]
+        regras["validation: regras de login, senha, ficha, campanha e rolagem"]
+        modelo["model: Usuario, Papel, Personagem, Ficha, RegistroAcesso,<br/>Campanha, DadosCampanha, Participacao,<br/>Rolagem, DadosRolagem"]
+        contratos["repository: IUsuarioRepositorio, IPersonagemRepositorio,<br/>IAcessoRepositorio, ICampanhaRepositorio,<br/>IRolagemRepositorio, FabricaRepositorio (Abstract Factory)"]
         log["log: ILogger, LoggerNulo"]
         excecoes["exception"]
     end
     subgraph infra["infra"]
-        repos["Repositorio*Memoria · Repositorio*ArquivoBinario<br/>(usuários, personagens, acessos)"]
+        repos["Repositorio*Memoria · Repositorio*ArquivoBinario<br/>(usuários, personagens, acessos, campanhas, rolagens)"]
         fabrica["FabricaMemoria · FabricaArquivoBinario · EscolhaFabrica · ArquivoBinario"]
         adaptador["LogCAdapter (Adapter)"]
         logc["externo/logc: rxi/log.c (biblioteca C)"]
@@ -71,7 +73,7 @@ flowchart TB
 
 ## Arquitetura física
 
-Um único executável, sem rede nem serviços externos (visão §2.3). Os dados ficam em memória ou em três arquivos binários na pasta de onde o programa é executado. Na mesma pasta ficam o log (`rpg.log`) e os relatórios gerados.
+Um único executável, sem rede nem serviços externos (visão §2.3). Os dados ficam em memória ou em cinco arquivos binários na pasta de onde o programa é executado. Na mesma pasta ficam o log (`rpg.log`) e os relatórios gerados.
 
 ```mermaid
 flowchart LR
@@ -82,6 +84,8 @@ flowchart LR
         usuarios[("usuarios.dat")]
         personagens[("personagens.dat")]
         acessos[("acessos.dat")]
+        campanhas[("campanhas.dat")]
+        rolagens[("rolagens.dat")]
         log[("rpg.log")]
         relatorios[("relatorio-acessos.html / .pdf")]
     end
@@ -89,6 +93,8 @@ flowchart LR
     rpg -- opção 2 --> usuarios
     rpg -- opção 2 --> personagens
     rpg -- opção 2 --> acessos
+    rpg -- opção 2 --> campanhas
+    rpg -- opção 2 --> rolagens
     rpg -- sempre --> log
     rpg -- menu 7 --> relatorios
 ```
@@ -104,8 +110,8 @@ flowchart LR
 | NF-CON-03 Durabilidade dos cadastros | Cada alteração regrava o arquivo inteiro num `.tmp` que depois substitui o original | `ArquivoBinario::gravar` |
 | NF-DES-01 Tempo de listagem e carga | Coleções em `std::map` carregadas uma vez ao iniciar; listagem sem acesso a disco | repositórios |
 | NF-MAN-01 Armazenamento substituível | Controles dependem só das interfaces de repositório; os repositórios de um mecanismo são criados juntos por uma subclasse de `FabricaRepositorio`; a `ui` depende só da fachada, que executa cada caso de uso como um comando | ADR-0001, ADR-0004, ADR-0005, ADR-0008 |
-| NF-MAN-02 Nova regra sem alterar as existentes | Strategy: `IRegraValidacao` (usuário) e `IRegraFicha` (personagem), uma classe por regra | `business/validation` |
-| NF-MAN-03 Regras cobertas por testes | 81 testes automatizados (`make test`) | `test/` |
+| NF-MAN-02 Nova regra sem alterar as existentes | Strategy: `IRegraValidacao` (usuário), `IRegraFicha` (personagem), `IRegraCampanha` (campanha) e `IRegraRolagem` (rolagem), uma classe por regra | `business/validation` |
+| NF-MAN-03 Regras cobertas por testes | 223 testes automatizados (`make test`) | `test/` |
 | NF-USA-01 Mensagem específica para cada recusa | Uma exceção por regra, com a mensagem da regra violada | `Excecoes.h` |
 | NF-USA-02 Cadastro rápido de aprender | Menus numerados e pedidos campo a campo | `ui/` |
 | NF-USA-03 Entrada inválida não encerra | Leitura linha a linha com conversão verificada (`console::lerInteiro`) | `ui/Console` |
